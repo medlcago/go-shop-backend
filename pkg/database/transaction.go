@@ -7,7 +7,6 @@ import (
 )
 
 var (
-	_ TxManager = (*NoopTxManager)(nil)
 	_ TxManager = (*gormTxManager)(nil)
 )
 
@@ -15,17 +14,6 @@ type txKey struct{}
 
 type TxManager interface {
 	Wrap(ctx context.Context, fn func(context.Context) error) error
-}
-
-type NoopTxManager struct {
-}
-
-func (t *NoopTxManager) Wrap(ctx context.Context, fn func(context.Context) error) error {
-	return fn(ctx)
-}
-
-func NewNoopTxManager() *NoopTxManager {
-	return &NoopTxManager{}
 }
 
 type gormTxManager struct {
