@@ -342,10 +342,6 @@ func (o *orderService) UpdateOrderStatus(ctx context.Context, orderID uuid.UUID,
 			return err
 		}
 
-		if !order.Status.CanTransitionTo(status) {
-			return apperror.ErrInvalidOrderStatus
-		}
-
 		switch status {
 		case models.OrderStatusPaid:
 			if err := order.Pay(); err != nil {

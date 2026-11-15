@@ -291,6 +291,8 @@ func (suite *OrderServiceTestSuite) TestAddItem_Success() {
 		IsActive: true,
 	}
 
+	orderTotalAmount := int64(2_000)
+
 	req := dto.AddOrderItemRequest{
 		ProductID: suite.productID,
 		Quantity:  2,
@@ -301,7 +303,7 @@ func (suite *OrderServiceTestSuite) TestAddItem_Success() {
 		UserID:      &suite.userID,
 		SessionID:   suite.sessionID,
 		Status:      models.OrderStatusDraft,
-		TotalAmount: 2000,
+		TotalAmount: orderTotalAmount,
 		Items: []models.OrderItem{
 			{
 				ID:          suite.itemID,
@@ -342,7 +344,9 @@ func (suite *OrderServiceTestSuite) TestAddItem_Success() {
 	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
 		Return(order, nil).Once()
 
-	suite.orderRepo.EXPECT().Update(suite.ctx, mock.AnythingOfType("*models.Order")).
+	suite.orderRepo.EXPECT().Update(suite.ctx, mock.MatchedBy(func(o *models.Order) bool {
+		return o.TotalAmount == orderTotalAmount
+	})).
 		Return(nil).Once()
 
 	suite.publicURLBuilder.EXPECT().PublicURL(mock.AnythingOfType("string")).
@@ -355,6 +359,7 @@ func (suite *OrderServiceTestSuite) TestAddItem_Success() {
 	suite.Equal(suite.orderID, response.ID)
 	suite.Len(response.Items, 1)
 	suite.Equal(response.Items[0].ProductID, suite.productID)
+	suite.Equal(response.TotalAmount, orderTotalAmount)
 	suite.Len(response.Items[0].Product.Uploads, 2)
 	suite.NotEmpty(response.Items[0].Product.Uploads[0].URL)
 	suite.NotEmpty(response.Items[0].Product.Uploads[1].URL)
@@ -417,31 +422,57 @@ func (suite *OrderServiceTestSuite) TestAddItem_OrderNotFound() {
 }
 
 func (suite *OrderServiceTestSuite) TestAddItem_InvalidOrderStatus() {
-	order := &models.Order{
-		ID:        suite.orderID,
-		UserID:    &suite.userID,
-		SessionID: suite.sessionID,
-		Status:    models.OrderStatusCompleted,
+	tests := []struct {
+		name   string
+		status models.OrderStatus
+	}{
+		{
+			name:   "status pending",
+			status: models.OrderStatusPending,
+		},
+		{
+			name:   "status paid",
+			status: models.OrderStatusPaid,
+		},
+		{
+			name:   "status canceled",
+			status: models.OrderStatusCanceled,
+		},
+		{
+			name:   "status completed",
+			status: models.OrderStatusCompleted,
+		},
 	}
 
-	req := dto.AddOrderItemRequest{
-		ProductID: suite.productID,
-		Quantity:  2,
+	for _, tt := range tests {
+		suite.Run(tt.name, func() {
+			order := &models.Order{
+				ID:        suite.orderID,
+				UserID:    &suite.userID,
+				SessionID: suite.sessionID,
+				Status:    tt.status,
+			}
+
+			req := dto.AddOrderItemRequest{
+				ProductID: suite.productID,
+				Quantity:  2,
+			}
+
+			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
+				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+					return fn(ctx)
+				}).Once()
+
+			suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
+				Return(order, nil).Once()
+
+			response, err := suite.orderService.AddItem(suite.ctx, &suite.userID, suite.sessionID, suite.orderID, req)
+
+			suite.Nil(response)
+			suite.ErrorIs(err, apperror.ErrInvalidOrderStatus)
+			suite.ErrorContains(err, "orderService.AddItem")
+		})
 	}
-
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
-
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
-		Return(order, nil).Once()
-
-	response, err := suite.orderService.AddItem(suite.ctx, &suite.userID, suite.sessionID, suite.orderID, req)
-
-	suite.Nil(response)
-	suite.ErrorIs(err, apperror.ErrInvalidOrderStatus)
-	suite.ErrorContains(err, "orderService.AddItem")
 }
 
 func (suite *OrderServiceTestSuite) TestAddItem_InsufficientStock() {
@@ -500,6 +531,8 @@ func (suite *OrderServiceTestSuite) TestAddItem_RepositoryError() {
 // ==================== RemoveItem Tests ====================
 
 func (suite *OrderServiceTestSuite) TestRemoveItem_Success() {
+	orderTotalAmount := int64(13_500)
+
 	order := &models.Order{
 		ID:        suite.orderID,
 		UserID:    &suite.userID,
@@ -507,10 +540,14 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_Success() {
 		Status:    models.OrderStatusDraft,
 		Items: []models.OrderItem{
 			{
-				ID: suite.itemID,
+				ID:        suite.itemID,
+				Quantity:  2,
+				UnitPrice: 2500,
 			},
 			{
-				ID: uuid.New(),
+				ID:        uuid.New(),
+				Quantity:  3,
+				UnitPrice: 4500,
 				Product: models.Product{
 					Uploads: []*models.Upload{
 						{
@@ -527,7 +564,7 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_Success() {
 		UserID:      &suite.userID,
 		SessionID:   suite.sessionID,
 		Status:      models.OrderStatusDraft,
-		TotalAmount: 0,
+		TotalAmount: orderTotalAmount,
 		Items:       []models.OrderItem{order.Items[1]},
 	}
 
@@ -545,7 +582,9 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_Success() {
 	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
 		Return(orderAfterDelete, nil).Once()
 
-	suite.orderRepo.EXPECT().Update(suite.ctx, mock.AnythingOfType("*models.Order")).
+	suite.orderRepo.EXPECT().Update(suite.ctx, mock.MatchedBy(func(o *models.Order) bool {
+		return o.TotalAmount == orderTotalAmount
+	})).
 		Return(nil).Once()
 
 	suite.publicURLBuilder.EXPECT().PublicURL(mock.AnythingOfType("string")).
@@ -555,6 +594,7 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_Success() {
 
 	suite.NoError(err)
 	suite.NotNil(response)
+	suite.Equal(response.TotalAmount, orderTotalAmount)
 }
 
 func (suite *OrderServiceTestSuite) TestRemoveItem_OrderNotFound() {
@@ -574,26 +614,52 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_OrderNotFound() {
 }
 
 func (suite *OrderServiceTestSuite) TestRemoveItem_InvalidOrderStatus() {
-	order := &models.Order{
-		ID:        suite.orderID,
-		UserID:    &suite.userID,
-		SessionID: suite.sessionID,
-		Status:    models.OrderStatusCompleted,
+	tests := []struct {
+		name   string
+		status models.OrderStatus
+	}{
+		{
+			name:   "status pending",
+			status: models.OrderStatusPending,
+		},
+		{
+			name:   "status paid",
+			status: models.OrderStatusPaid,
+		},
+		{
+			name:   "status canceled",
+			status: models.OrderStatusCanceled,
+		},
+		{
+			name:   "status completed",
+			status: models.OrderStatusCompleted,
+		},
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	for _, tt := range tests {
+		suite.Run(tt.name, func() {
+			order := &models.Order{
+				ID:        suite.orderID,
+				UserID:    &suite.userID,
+				SessionID: suite.sessionID,
+				Status:    tt.status,
+			}
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
-		Return(order, nil).Once()
+			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
+				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+					return fn(ctx)
+				}).Once()
 
-	response, err := suite.orderService.RemoveItem(suite.ctx, &suite.userID, suite.sessionID, suite.orderID, suite.itemID)
+			suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
+				Return(order, nil).Once()
 
-	suite.Nil(response)
-	suite.ErrorIs(err, apperror.ErrInvalidOrderStatus)
-	suite.ErrorContains(err, "orderService.RemoveItem")
+			response, err := suite.orderService.RemoveItem(suite.ctx, &suite.userID, suite.sessionID, suite.orderID, suite.itemID)
+
+			suite.Nil(response)
+			suite.ErrorIs(err, apperror.ErrInvalidOrderStatus)
+			suite.ErrorContains(err, "orderService.RemoveItem")
+		})
+	}
 }
 
 func (suite *OrderServiceTestSuite) TestRemoveItem_ItemNotFound() {
@@ -652,6 +718,8 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_RepositoryError() {
 // ==================== Clear Tests ====================
 
 func (suite *OrderServiceTestSuite) TestClear_Success() {
+	orderTotalAmount := int64(0)
+
 	order := &models.Order{
 		ID:          suite.orderID,
 		UserID:      &suite.userID,
@@ -668,7 +736,7 @@ func (suite *OrderServiceTestSuite) TestClear_Success() {
 		UserID:      &suite.userID,
 		SessionID:   suite.sessionID,
 		Status:      models.OrderStatusDraft,
-		TotalAmount: 0,
+		TotalAmount: orderTotalAmount,
 		Items:       []models.OrderItem{},
 	}
 
@@ -686,14 +754,16 @@ func (suite *OrderServiceTestSuite) TestClear_Success() {
 	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
 		Return(clearedOrder, nil).Once()
 
-	suite.orderRepo.EXPECT().Update(suite.ctx, mock.AnythingOfType("*models.Order")).
+	suite.orderRepo.EXPECT().Update(suite.ctx, mock.MatchedBy(func(o *models.Order) bool {
+		return o.TotalAmount == orderTotalAmount
+	})).
 		Return(nil).Once()
 
 	response, err := suite.orderService.Clear(suite.ctx, &suite.userID, suite.sessionID, suite.orderID)
 
 	suite.NoError(err)
 	suite.NotNil(response)
-	suite.Equal(int64(0), response.TotalAmount)
+	suite.Equal(orderTotalAmount, response.TotalAmount)
 	suite.Len(response.Items, 0)
 }
 
@@ -714,26 +784,52 @@ func (suite *OrderServiceTestSuite) TestClear_OrderNotFound() {
 }
 
 func (suite *OrderServiceTestSuite) TestClear_InvalidOrderStatus() {
-	order := &models.Order{
-		ID:        suite.orderID,
-		UserID:    &suite.userID,
-		SessionID: suite.sessionID,
-		Status:    models.OrderStatusPending,
+	tests := []struct {
+		name   string
+		status models.OrderStatus
+	}{
+		{
+			name:   "status pending",
+			status: models.OrderStatusPending,
+		},
+		{
+			name:   "status paid",
+			status: models.OrderStatusPaid,
+		},
+		{
+			name:   "status canceled",
+			status: models.OrderStatusCanceled,
+		},
+		{
+			name:   "status completed",
+			status: models.OrderStatusCompleted,
+		},
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	for _, tt := range tests {
+		suite.Run(tt.name, func() {
+			order := &models.Order{
+				ID:        suite.orderID,
+				UserID:    &suite.userID,
+				SessionID: suite.sessionID,
+				Status:    tt.status,
+			}
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
-		Return(order, nil).Once()
+			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
+				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+					return fn(ctx)
+				}).Once()
 
-	response, err := suite.orderService.Clear(suite.ctx, &suite.userID, suite.sessionID, suite.orderID)
+			suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
+				Return(order, nil).Once()
 
-	suite.Nil(response)
-	suite.ErrorIs(err, apperror.ErrInvalidOrderStatus)
-	suite.ErrorContains(err, "orderService.Clear")
+			response, err := suite.orderService.Clear(suite.ctx, &suite.userID, suite.sessionID, suite.orderID)
+
+			suite.Nil(response)
+			suite.ErrorIs(err, apperror.ErrInvalidOrderStatus)
+			suite.ErrorContains(err, "orderService.Clear")
+		})
+	}
 }
 
 func (suite *OrderServiceTestSuite) TestClear_RepositoryError() {
@@ -834,7 +930,6 @@ func (suite *OrderServiceTestSuite) TestCheckout_Success() {
 
 	suite.NoError(err)
 	suite.NotNil(response)
-
 	suite.Equal(suite.orderID, response.ID)
 }
 
@@ -920,46 +1015,73 @@ func (suite *OrderServiceTestSuite) TestCheckout_AddressNotFound() {
 }
 
 func (suite *OrderServiceTestSuite) TestCheckout_InvalidOrderStatus() {
-	order := &models.Order{
-		ID:          suite.orderID,
-		UserID:      &suite.userID,
-		SessionID:   suite.sessionID,
-		Status:      models.OrderStatusPending,
-		TotalAmount: 4000,
-		Items: []models.OrderItem{
-			{
-				ID:        suite.itemID,
-				ProductID: suite.productID,
-				UnitPrice: 1000,
-				Quantity:  4,
-			},
+	tests := []struct {
+		name   string
+		status models.OrderStatus
+	}{
+		{
+			name:   "status pending",
+			status: models.OrderStatusPending,
+		},
+		{
+			name:   "status paid",
+			status: models.OrderStatusPaid,
+		},
+		{
+			name:   "status canceled",
+			status: models.OrderStatusCanceled,
+		},
+		{
+			name:   "status completed",
+			status: models.OrderStatusCompleted,
 		},
 	}
 
-	address := &models.Address{
-		ID: suite.addressID,
+	for _, tt := range tests {
+		suite.Run(tt.name, func() {
+			order := &models.Order{
+				ID:          suite.orderID,
+				UserID:      &suite.userID,
+				SessionID:   suite.sessionID,
+				Status:      tt.status,
+				TotalAmount: 4000,
+				Items: []models.OrderItem{
+					{
+						ID:        suite.itemID,
+						ProductID: suite.productID,
+						UnitPrice: 1000,
+						Quantity:  4,
+					},
+				},
+			}
+
+			address := &models.Address{
+				ID: suite.addressID,
+			}
+
+			req := dto.OrderCheckoutRequest{
+				AddressID: suite.addressID,
+			}
+
+			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
+				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+					return fn(ctx)
+				}).Once()
+
+			suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
+				Return(address, nil).Once()
+
+			suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+				Return(order, nil).Once()
+
+			response, err := suite.orderService.Checkout(suite.ctx, suite.userID, suite.sessionID, order.ID, req)
+
+			suite.Nil(response)
+			suite.ErrorIs(err, apperror.ErrInvalidOrderStatus)
+			suite.ErrorContains(err, "orderService.Checkout")
+		})
 	}
 
-	req := dto.OrderCheckoutRequest{
-		AddressID: suite.addressID,
-	}
-
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
-
-	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
-		Return(address, nil).Once()
-
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
-		Return(order, nil).Once()
-
-	response, err := suite.orderService.Checkout(suite.ctx, suite.userID, suite.sessionID, order.ID, req)
-
-	suite.Nil(response)
-	suite.ErrorIs(err, apperror.ErrInvalidOrderStatus)
-	suite.ErrorContains(err, "orderService.Checkout")
 }
 
 func (suite *OrderServiceTestSuite) TestCheckout_EmptyOrder() {
@@ -1064,9 +1186,6 @@ func (suite *OrderServiceTestSuite) TestCheckout_UnavailableItemError() {
 }
 
 func (suite *OrderServiceTestSuite) TestCheckout_Forbidden() {
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
-		Return(nil, repository.ErrRecordNotFound).Once()
-
 	address := &models.Address{
 		ID: suite.addressID,
 	}
@@ -1082,6 +1201,9 @@ func (suite *OrderServiceTestSuite) TestCheckout_Forbidden() {
 
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(address, nil).Once()
+
+	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+		Return(nil, repository.ErrRecordNotFound).Once()
 
 	response, err := suite.orderService.Checkout(suite.ctx, suite.userID, suite.sessionID, suite.orderID, req)
 
@@ -1170,7 +1292,7 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_Success() {
 	suite.Equal(models.OrderStatusCanceled, order.Status)
 }
 
-func (suite *OrderServiceTestSuite) TestCancelOrder_OrderNotFound_ReturnsErrOrderNotFound() {
+func (suite *OrderServiceTestSuite) TestCancelOrder_OrderNotFound() {
 	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
 		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
 			return fn(ctx)
@@ -1181,11 +1303,11 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_OrderNotFound_ReturnsErrOrde
 
 	err := suite.orderService.CancelOrder(suite.ctx, suite.userID, suite.orderID)
 
-	suite.ErrorContains(err, "orderService.CancelOrder")
 	suite.ErrorIs(err, apperror.ErrOrderNotFound)
+	suite.ErrorContains(err, "orderService.CancelOrder")
 }
 
-func (suite *OrderServiceTestSuite) TestCancelOrder_GetByIDDatabaseError_ReturnsError() {
+func (suite *OrderServiceTestSuite) TestCancelOrder_RepositoryError() {
 	dbErr := errors.New("database error")
 
 	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
@@ -1198,38 +1320,59 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_GetByIDDatabaseError_Returns
 
 	err := suite.orderService.CancelOrder(suite.ctx, suite.userID, suite.orderID)
 
-	suite.ErrorContains(err, "orderService.CancelOrder")
 	suite.ErrorIs(err, dbErr)
+	suite.ErrorContains(err, "orderService.CancelOrder")
 }
 
-func (suite *OrderServiceTestSuite) TestCancelOrder_InvalidOrderStatus_ReturnsErrInvalidOrderStatus() {
-	order := &models.Order{
-		ID:          suite.orderID,
-		UserID:      &suite.userID,
-		SessionID:   suite.sessionID,
-		Status:      models.OrderStatusCanceled,
-		TotalAmount: 2500,
-		Items: []models.OrderItem{
-			{ProductID: uuid.New(), Quantity: 5, UnitPrice: 1000},
-			{ProductID: uuid.New(), Quantity: 1, UnitPrice: 500},
+func (suite *OrderServiceTestSuite) TestCancelOrder_InvalidOrderStatus() {
+	tests := []struct {
+		name   string
+		status models.OrderStatus
+	}{
+		{
+			name:   "status draft",
+			status: models.OrderStatusDraft,
+		},
+		{
+			name:   "status paid",
+			status: models.OrderStatusPaid,
+		},
+		{
+			name:   "status canceled",
+			status: models.OrderStatusCanceled,
+		},
+		{
+			name:   "status completed",
+			status: models.OrderStatusCompleted,
 		},
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	for _, tt := range tests {
+		suite.Run(tt.name, func() {
+			order := &models.Order{
+				ID:        suite.orderID,
+				UserID:    &suite.userID,
+				SessionID: suite.sessionID,
+				Status:    tt.status,
+			}
 
-	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
-		Return(order, nil).Once()
+			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
+				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+					return fn(ctx)
+				}).Once()
 
-	err := suite.orderService.CancelOrder(suite.ctx, suite.userID, suite.orderID)
+			suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
+				Return(order, nil).Once()
 
-	suite.ErrorContains(err, "orderService.CancelOrder")
-	suite.ErrorIs(err, apperror.ErrInvalidOrderStatus)
+			err := suite.orderService.CancelOrder(suite.ctx, suite.userID, suite.orderID)
+
+			suite.ErrorIs(err, apperror.ErrInvalidOrderStatus)
+			suite.ErrorContains(err, "orderService.CancelOrder")
+		})
+	}
 }
 
-func (suite *OrderServiceTestSuite) TestCancelOrder_DifferentUserCancelsOrder_ReturnsErrForbidden() {
+func (suite *OrderServiceTestSuite) TestCancelOrder_Forbidden() {
 	order := &models.Order{
 		ID:     suite.orderID,
 		UserID: new(uuid.New()),
@@ -1244,60 +1387,62 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_DifferentUserCancelsOrder_Re
 		Return(order, nil).Once()
 
 	err := suite.orderService.CancelOrder(suite.ctx, suite.userID, suite.orderID)
-	suite.ErrorContains(err, "orderService.CancelOrder")
+
 	suite.ErrorIs(err, apperror.ErrForbidden)
+	suite.ErrorContains(err, "orderService.CancelOrder")
 }
 
 // ==================== UpdateOrderStatus Tests ====================
 
-func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_Success_OrderStatusPaid() {
-	order := &models.Order{
-		ID:     suite.orderID,
-		Status: models.OrderStatusPending,
+func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_Success() {
+	tests := []struct {
+		name     string
+		callback func()
+		status   models.OrderStatus
+	}{
+		{
+			name: "paid",
+			callback: func() {
+				suite.inventoryService.EXPECT().DeductItems(suite.ctx, mock.Anything).
+					Return(nil).Once()
+			},
+			status: models.OrderStatusPaid,
+		},
+		{
+			name: "canceled",
+			callback: func() {
+				suite.inventoryService.EXPECT().ReleaseItems(suite.ctx, mock.Anything).
+					Return(nil).Once()
+			},
+			status: models.OrderStatusCanceled,
+		},
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	for _, tt := range tests {
+		suite.Run(tt.name, func() {
+			order := &models.Order{
+				ID:     suite.orderID,
+				Status: models.OrderStatusPending,
+			}
 
-	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
-		Return(order, nil).Once()
+			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
+				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+					return fn(ctx)
+				}).Once()
 
-	suite.inventoryService.EXPECT().DeductItems(suite.ctx, mock.Anything).
-		Return(nil).Once()
+			suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
+				Return(order, nil).Once()
 
-	suite.orderRepo.EXPECT().Update(suite.ctx, mock.MatchedBy(func(order *models.Order) bool {
-		return order.Status == models.OrderStatusPaid
-	})).Return(nil).Once()
+			tt.callback()
 
-	err := suite.orderService.UpdateOrderStatus(suite.ctx, suite.orderID, models.OrderStatusPaid)
-	suite.NoError(err)
-}
+			suite.orderRepo.EXPECT().Update(suite.ctx, mock.MatchedBy(func(order *models.Order) bool {
+				return order.Status == tt.status
+			})).Return(nil).Once()
 
-func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_Success_OrderStatusCanceled() {
-	order := &models.Order{
-		ID:     suite.orderID,
-		Status: models.OrderStatusPending,
+			err := suite.orderService.UpdateOrderStatus(suite.ctx, suite.orderID, tt.status)
+			suite.NoError(err)
+		})
 	}
-
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
-
-	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
-		Return(order, nil).Once()
-
-	suite.inventoryService.EXPECT().ReleaseItems(suite.ctx, mock.Anything).
-		Return(nil).Once()
-
-	suite.orderRepo.EXPECT().Update(suite.ctx, mock.MatchedBy(func(order *models.Order) bool {
-		return order.Status == models.OrderStatusCanceled
-	})).Return(nil).Once()
-
-	err := suite.orderService.UpdateOrderStatus(suite.ctx, suite.orderID, models.OrderStatusCanceled)
-	suite.NoError(err)
 }
 
 func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_InvalidOrderStatus() {
@@ -1330,4 +1475,46 @@ func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_InvalidTransitionStatu
 
 	suite.ErrorIs(err, apperror.ErrInvalidOrderStatus)
 	suite.ErrorContains(err, "orderService.UpdateOrderStatus")
+}
+
+func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_UnsupportedStatus() {
+	tests := []struct {
+		name      string
+		oldStatus models.OrderStatus
+		newStatus models.OrderStatus
+	}{
+		{
+			name:      "draft -> pending",
+			oldStatus: models.OrderStatusDraft,
+			newStatus: models.OrderStatusPending,
+		},
+		{
+			name:      "paid -> completed",
+			oldStatus: models.OrderStatusPaid,
+			newStatus: models.OrderStatusCompleted,
+		},
+	}
+
+	for _, tt := range tests {
+		suite.Run(tt.name, func() {
+			order := &models.Order{
+				ID:     suite.orderID,
+				Status: tt.oldStatus,
+			}
+
+			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
+				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+					return fn(ctx)
+				}).Once()
+
+			suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
+				Return(order, nil).Once()
+
+			err := suite.orderService.UpdateOrderStatus(suite.ctx, suite.orderID, tt.newStatus)
+
+			suite.Error(err)
+			suite.ErrorContains(err, "orderService.UpdateOrderStatus")
+			suite.ErrorContains(err, "unsupported status")
+		})
+	}
 }
