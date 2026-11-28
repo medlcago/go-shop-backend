@@ -115,7 +115,7 @@ func (p *paymentService) HandleWebhook(ctx context.Context, body []byte) error {
 
 		switch event.Status {
 		case paymentprovider.PaymentStatusSucceeded:
-			if event.PaymentMethod.ID != "" {
+			if event.PaymentMethod.Saved && event.PaymentMethod.ID != "" {
 				if err := p.savePaymentMethod(ctx, event.Metadata.UserID, event.PaymentMethod, providerName); err != nil {
 					p.logger.ErrorContext(
 						ctx,

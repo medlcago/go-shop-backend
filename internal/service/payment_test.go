@@ -409,6 +409,7 @@ func (suite *PaymentServiceTestSuite) TestHandleWebhook_PaymentStatusSucceeded_S
 			ID:    uuid.NewString(),
 			Title: "Bank card *4444",
 			Type:  "bank_card",
+			Saved: true,
 		},
 	}
 

@@ -42,6 +42,7 @@ type PaymentMethod struct {
 	Type  string `json:"type"`
 	ID    string `json:"id"`
 	Title string `json:"title"`
+	Saved bool   `json:"saved"`
 	Card  Card   `json:"card"`
 }
 
