@@ -26,7 +26,7 @@ CREATE TABLE user_payment_methods
 );
 
 CREATE UNIQUE INDEX idx_user_payment_methods_user_method_unique
-    ON user_payment_methods (user_id, provider, provider_payment_method_id) WHERE deleted_at is NULL;
+    ON user_payment_methods (user_id, provider, provider_payment_method_id) WHERE deleted_at IS NULL;
 
 CREATE INDEX idx_user_payment_methods_user
     ON user_payment_methods (user_id);

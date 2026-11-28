@@ -24,13 +24,23 @@ func NewUserPaymentMethodRepository(db database.Provider) *userPaymentMethodRepo
 func (p *userPaymentMethodRepository) Upsert(ctx context.Context, paymentMethod *models.UserPaymentMethod) error {
 	db := p.db.GetDB(ctx)
 
+	now := time.Now().UTC()
 	err := db.Clauses(clause.OnConflict{
 		Columns: []clause.Column{{Name: "user_id"}, {Name: "provider"}, {Name: "provider_payment_method_id"}},
+		TargetWhere: clause.Where{
+			Exprs: []clause.Expression{
+				clause.Eq{
+					Column: "deleted_at",
+					Value:  nil,
+				},
+			},
+		},
 		DoUpdates: clause.Assignments(map[string]any{
-			"last_used_at": time.Now().UTC(),
-			"updated_at":   time.Now().UTC(),
+			"last_used_at": now,
+			"updated_at":   now,
 		}),
 	}).Create(paymentMethod).Error
+
 	return repository.HandleError(err)
 }
 
