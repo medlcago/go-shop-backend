@@ -25,11 +25,8 @@ func NewGormTxManager(db *gorm.DB) *gormTxManager {
 }
 
 func (m *gormTxManager) Wrap(ctx context.Context, fn func(context.Context) error) error {
-	if tx, ok := ctx.Value(txKey{}).(*gorm.DB); ok {
-		return tx.Transaction(func(nestedTx *gorm.DB) error {
-			txCtx := context.WithValue(ctx, txKey{}, nestedTx)
-			return fn(txCtx)
-		})
+	if tx, ok := ctx.Value(txKey{}).(*gorm.DB); ok && tx != nil {
+		return fn(ctx)
 	}
 
 	return m.db.Transaction(func(tx *gorm.DB) error {
