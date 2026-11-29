@@ -1,8 +1,7 @@
-package service
+package operations
 
 import (
 	"context"
-	"go-shop-backend/internal/dto"
 	"go-shop-backend/internal/models"
 	"go-shop-backend/internal/repository"
 	repoMocks "go-shop-backend/internal/repository/mocks"
@@ -116,7 +115,7 @@ func (suite *InventoryServiceTestSuite) TestCheckProduct_InsufficientStock() {
 // ==================== ReserveItems Tests ====================
 
 func (suite *InventoryServiceTestSuite) TestReserveItems_Success() {
-	items := []dto.InventoryItem{
+	items := []InventoryItem{
 		{
 			ItemID:    suite.itemID,
 			ProductID: suite.productID,
@@ -170,7 +169,7 @@ func (suite *InventoryServiceTestSuite) TestReserveItems_Success() {
 }
 
 func (suite *InventoryServiceTestSuite) TestReserveItems_ProductNotActive() {
-	items := []dto.InventoryItem{
+	items := []InventoryItem{
 		{
 			ItemID:    suite.itemID,
 			ProductID: suite.productID,
@@ -205,7 +204,7 @@ func (suite *InventoryServiceTestSuite) TestReserveItems_ProductNotActive() {
 }
 
 func (suite *InventoryServiceTestSuite) TestReserveItems_InsufficientStock() {
-	items := []dto.InventoryItem{
+	items := []InventoryItem{
 		{
 			ItemID:    suite.itemID,
 			ProductID: suite.productID,
@@ -261,7 +260,7 @@ func (suite *InventoryServiceTestSuite) TestReserveItems_InsufficientStock() {
 // ==================== ReleaseItems Tests ====================
 
 func (suite *InventoryServiceTestSuite) TestReleaseItems_Success() {
-	items := []dto.InventoryItem{
+	items := []InventoryItem{
 		{
 			ItemID:    suite.itemID,
 			ProductID: suite.productID,
@@ -294,7 +293,7 @@ func (suite *InventoryServiceTestSuite) TestReleaseItems_Success() {
 }
 
 func (suite *InventoryServiceTestSuite) TestReleaseItems_InconsistentStock() {
-	items := []dto.InventoryItem{
+	items := []InventoryItem{
 		{
 			ItemID:    suite.itemID,
 			ProductID: suite.productID,
@@ -331,7 +330,7 @@ func (suite *InventoryServiceTestSuite) TestReleaseItems_InconsistentStock() {
 // ==================== DeductItems Tests ====================
 
 func (suite *InventoryServiceTestSuite) TestDeductItems_Success() {
-	items := []dto.InventoryItem{
+	items := []InventoryItem{
 		{
 			ItemID:    suite.itemID,
 			ProductID: suite.productID,
@@ -364,7 +363,7 @@ func (suite *InventoryServiceTestSuite) TestDeductItems_Success() {
 }
 
 func (suite *InventoryServiceTestSuite) TestDeductItems_InconsistentStock() {
-	items := []dto.InventoryItem{
+	items := []InventoryItem{
 		{
 			ItemID:    suite.itemID,
 			ProductID: suite.productID,

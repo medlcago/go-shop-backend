@@ -13,9 +13,11 @@ packages:
     config:
       all: true
 
-  go-shop-backend/internal/promocode:
+  go-shop-backend/internal/operations:
     interfaces:
-      Service:
+      InventoryService:
+      PromocodeService:
+      NotificationService:
 
   go-shop-backend/internal/tasks:
     config:

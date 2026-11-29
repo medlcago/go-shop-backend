@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"go-shop-backend/internal/dto"
 	"go-shop-backend/internal/models"
-	"go-shop-backend/internal/promocode"
+	"go-shop-backend/internal/operations"
 	"go-shop-backend/internal/repository"
 	"go-shop-backend/internal/tasks"
 	"go-shop-backend/internal/upload"
@@ -29,8 +29,8 @@ type orderService struct {
 	txManager        database.TxManager
 	orderCancelDelay time.Duration
 	publicURLBuilder upload.PublicURLBuilder
-	inventoryService InventoryService
-	promocodeService promocode.Service
+	inventoryService operations.InventoryService
+	promocodeService operations.PromocodeService
 }
 
 func NewOrderService(
@@ -41,8 +41,8 @@ func NewOrderService(
 	txManager database.TxManager,
 	orderCancelDelay time.Duration,
 	publicURLBuilder upload.PublicURLBuilder,
-	inventoryService InventoryService,
-	promocodeService promocode.Service,
+	inventoryService operations.InventoryService,
+	promocodeService operations.PromocodeService,
 ) *orderService {
 	return &orderService{
 		orderRepo:        orderRepo,
@@ -385,7 +385,7 @@ func (o *orderService) Checkout(
 		if order.Promocode != nil {
 			discount, err := o.promocodeService.Apply(ctx, order.ID, userID, *order.Promocode, order.TotalAmount)
 			switch {
-			case promocode.IsUnavailable(err):
+			case operations.IsPromocodeUnavailable(err):
 				order.Promocode = nil
 			case err != nil:
 				return nil, err
@@ -544,7 +544,7 @@ func (o *orderService) recalculateOrder(ctx context.Context, orderID uuid.UUID, 
 		} else {
 			_, discount, err := o.promocodeService.ValidateAndCalculate(ctx, *userID, *order.Promocode, order.TotalAmount)
 			switch {
-			case promocode.IsUnavailable(err):
+			case operations.IsPromocodeUnavailable(err):
 				order.Promocode = nil
 			case err != nil:
 				return nil, apperror.Wrap(op, err)
@@ -631,11 +631,11 @@ func (o *orderService) mapOrders(orders []*models.Order) ([]*dto.OrderResponse, 
 	return response, nil
 }
 
-func (o *orderService) mapOrderItemsToInventoryItems(orderItems []models.OrderItem) []dto.InventoryItem {
-	inventoryItems := make([]dto.InventoryItem, 0, len(orderItems))
+func (o *orderService) mapOrderItemsToInventoryItems(orderItems []models.OrderItem) []operations.InventoryItem {
+	inventoryItems := make([]operations.InventoryItem, 0, len(orderItems))
 
 	for _, item := range orderItems {
-		inventoryItems = append(inventoryItems, dto.InventoryItem{
+		inventoryItems = append(inventoryItems, operations.InventoryItem{
 			ItemID:    item.ID,
 			ProductID: item.ProductID,
 			Quantity:  item.Quantity,

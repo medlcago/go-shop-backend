@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"go-shop-backend/config"
 	"go-shop-backend/internal/metrics"
-	"go-shop-backend/internal/promocode"
+	"go-shop-backend/internal/operations"
 	"go-shop-backend/internal/repository"
 	gormRepo "go-shop-backend/internal/repository/gorm"
 	"go-shop-backend/internal/service"
@@ -73,6 +73,11 @@ type Container struct {
 	httpClient           Lazy[*http.Client]
 	passkeyManager       Lazy[passkey.Manager]
 
+	// internal operations
+	notificationService Lazy[operations.NotificationService]
+	inventoryService    Lazy[operations.InventoryService]
+	promocodeService    Lazy[operations.PromocodeService]
+
 	// repositories
 	userRepository               Lazy[repository.UserRepository]
 	productRepository            Lazy[repository.ProductRepository]
@@ -90,17 +95,14 @@ type Container struct {
 	userPromocodeUsageRepository Lazy[repository.UserPromocodeUsageRepository]
 
 	// services
-	userService         Lazy[service.UserService]
-	productService      Lazy[service.ProductService]
-	categoryService     Lazy[service.CategoryService]
-	orderService        Lazy[service.OrderService]
-	wishlistService     Lazy[service.WishlistService]
-	notificationService Lazy[service.NotificationService]
-	inventoryService    Lazy[service.InventoryService]
-	promocodeService    Lazy[promocode.Service]
-	paymentService      Lazy[service.PaymentService]
-	addressService      Lazy[service.AddressService]
-	favoriteService     Lazy[service.FavoriteService]
+	userService     Lazy[service.UserService]
+	productService  Lazy[service.ProductService]
+	categoryService Lazy[service.CategoryService]
+	orderService    Lazy[service.OrderService]
+	wishlistService Lazy[service.WishlistService]
+	paymentService  Lazy[service.PaymentService]
+	addressService  Lazy[service.AddressService]
+	favoriteService Lazy[service.FavoriteService]
 }
 
 func NewContainer(cfg *config.Config) *Container {
@@ -459,18 +461,18 @@ func (c *Container) CategoryService() service.CategoryService {
 	})
 }
 
-func (c *Container) InventoryService() service.InventoryService {
-	return c.inventoryService.Get(func() service.InventoryService {
-		return service.NewInventoryService(
+func (c *Container) InventoryService() operations.InventoryService {
+	return c.inventoryService.Get(func() operations.InventoryService {
+		return operations.NewInventoryService(
 			c.ProductRepo(),
 			c.TxManager(),
 		)
 	})
 }
 
-func (c *Container) PromocodeService() promocode.Service {
-	return c.promocodeService.Get(func() promocode.Service {
-		return promocode.NewService(
+func (c *Container) PromocodeService() operations.PromocodeService {
+	return c.promocodeService.Get(func() operations.PromocodeService {
+		return operations.NewPromocodeService(
 			c.PromocodeRepo(),
 			c.UserPromocodeUsageRepo(),
 			c.TxManager(),
@@ -504,9 +506,9 @@ func (c *Container) WishlistService() service.WishlistService {
 	})
 }
 
-func (c *Container) NotificationService() service.NotificationService {
-	return c.notificationService.Get(func() service.NotificationService {
-		return service.NewNotificationService(
+func (c *Container) NotificationService() operations.NotificationService {
+	return c.notificationService.Get(func() operations.NotificationService {
+		return operations.NewNotificationService(
 			c.NotificationRegistry(),
 			c.TemplateManager(),
 		)

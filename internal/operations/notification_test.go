@@ -1,4 +1,4 @@
-package service
+package operations
 
 import (
 	"context"
@@ -53,6 +53,12 @@ func (suite *NotificationServiceTestSuite) TestSendEmailConfirmationCode_Success
 		"Code": suite.code,
 	}
 
+	req := SendEmailConfirmationCodeRequest{
+		To:      suite.to,
+		Code:    suite.code,
+		Channel: suite.channel,
+	}
+
 	suite.registry.EXPECT().Get(notification.ChannelEmail).
 		Return(suite.sender, nil).Once()
 
@@ -62,12 +68,18 @@ func (suite *NotificationServiceTestSuite) TestSendEmailConfirmationCode_Success
 	suite.sender.EXPECT().Send(suite.ctx, mock.AnythingOfType("notification.Notification")).
 		Return(nil).Once()
 
-	err := suite.notificationService.SendEmailConfirmationCode(suite.ctx, suite.to, suite.code, suite.channel)
+	err := suite.notificationService.SendEmailConfirmationCode(suite.ctx, req)
 	suite.NoError(err)
 }
 
 func (suite *NotificationServiceTestSuite) TestSendEmailConfirmationCode_ToIsEmpty() {
-	err := suite.notificationService.SendEmailConfirmationCode(suite.ctx, "", suite.code, suite.channel)
+	req := SendEmailConfirmationCodeRequest{
+		To:      "",
+		Code:    suite.code,
+		Channel: suite.channel,
+	}
+
+	err := suite.notificationService.SendEmailConfirmationCode(suite.ctx, req)
 
 	suite.Error(err)
 	suite.ErrorContains(err, "notificationService.SendEmailConfirmationCode")
@@ -75,10 +87,16 @@ func (suite *NotificationServiceTestSuite) TestSendEmailConfirmationCode_ToIsEmp
 }
 
 func (suite *NotificationServiceTestSuite) TestSendEmailConfirmationCode_NoSenderForChannel() {
+	req := SendEmailConfirmationCodeRequest{
+		To:      suite.to,
+		Code:    suite.code,
+		Channel: "unknown",
+	}
+
 	suite.registry.EXPECT().Get(notification.Channel("unknown")).
 		Return(nil, notification.ErrSenderNotFound).Once()
 
-	err := suite.notificationService.SendEmailConfirmationCode(suite.ctx, suite.to, suite.code, "unknown")
+	err := suite.notificationService.SendEmailConfirmationCode(suite.ctx, req)
 
 	suite.Error(err)
 	suite.ErrorContains(err, "notificationService.SendEmailConfirmationCode")
@@ -90,6 +108,12 @@ func (suite *NotificationServiceTestSuite) TestSendEmailConfirmationCode_RenderT
 		"Code": suite.code,
 	}
 
+	req := SendEmailConfirmationCodeRequest{
+		To:      suite.to,
+		Code:    suite.code,
+		Channel: suite.channel,
+	}
+
 	renderErr := errors.New("render error")
 
 	suite.registry.EXPECT().Get(notification.ChannelEmail).
@@ -98,7 +122,7 @@ func (suite *NotificationServiceTestSuite) TestSendEmailConfirmationCode_RenderT
 	suite.templateManager.EXPECT().Render("email_confirmation_code.gohtml", data).
 		Return("", renderErr).Once()
 
-	err := suite.notificationService.SendEmailConfirmationCode(suite.ctx, suite.to, suite.code, suite.channel)
+	err := suite.notificationService.SendEmailConfirmationCode(suite.ctx, req)
 
 	suite.ErrorIs(err, renderErr)
 	suite.ErrorContains(err, "notificationService.SendEmailConfirmationCode")
@@ -107,6 +131,12 @@ func (suite *NotificationServiceTestSuite) TestSendEmailConfirmationCode_RenderT
 func (suite *NotificationServiceTestSuite) TestSendEmailConfirmationCode_SendNotificationError() {
 	data := map[string]string{
 		"Code": suite.code,
+	}
+
+	req := SendEmailConfirmationCodeRequest{
+		To:      suite.to,
+		Code:    suite.code,
+		Channel: suite.channel,
 	}
 
 	internalErr := errors.New("internal error")
@@ -120,7 +150,7 @@ func (suite *NotificationServiceTestSuite) TestSendEmailConfirmationCode_SendNot
 	suite.sender.EXPECT().Send(suite.ctx, mock.AnythingOfType("notification.Notification")).
 		Return(internalErr).Once()
 
-	err := suite.notificationService.SendEmailConfirmationCode(suite.ctx, suite.to, suite.code, suite.channel)
+	err := suite.notificationService.SendEmailConfirmationCode(suite.ctx, req)
 
 	suite.ErrorIs(err, internalErr)
 	suite.ErrorContains(err, "notificationService.SendEmailConfirmationCode")

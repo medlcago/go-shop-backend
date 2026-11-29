@@ -1,8 +1,7 @@
-package service
+package operations
 
 import (
 	"context"
-	"go-shop-backend/internal/dto"
 	"go-shop-backend/internal/models"
 	"go-shop-backend/internal/repository"
 	"go-shop-backend/pkg/apperror"
@@ -10,6 +9,19 @@ import (
 
 	"github.com/google/uuid"
 )
+
+type InventoryItem struct {
+	ItemID    uuid.UUID
+	ProductID uuid.UUID
+	Quantity  int
+}
+
+type InventoryService interface {
+	CheckProduct(ctx context.Context, productID uuid.UUID, quantity int) (*models.Product, error)
+	ReserveItems(ctx context.Context, items []InventoryItem) error
+	ReleaseItems(ctx context.Context, items []InventoryItem) error
+	DeductItems(ctx context.Context, items []InventoryItem) error
+}
 
 type inventoryService struct {
 	productRepo repository.ProductRepository
@@ -49,7 +61,7 @@ func (i *inventoryService) CheckProduct(ctx context.Context, productID uuid.UUID
 	return product, nil
 }
 
-func (i *inventoryService) ReserveItems(ctx context.Context, items []dto.InventoryItem) error {
+func (i *inventoryService) ReserveItems(ctx context.Context, items []InventoryItem) error {
 	const op = "inventoryService.ReserveItems"
 
 	if err := i.applyOnProducts(ctx, items, "reserve", (*models.Product).Reserve); err != nil {
@@ -59,7 +71,7 @@ func (i *inventoryService) ReserveItems(ctx context.Context, items []dto.Invento
 	return nil
 }
 
-func (i *inventoryService) ReleaseItems(ctx context.Context, items []dto.InventoryItem) error {
+func (i *inventoryService) ReleaseItems(ctx context.Context, items []InventoryItem) error {
 	const op = "inventoryService.ReleaseItems"
 
 	if err := i.applyOnProducts(ctx, items, "release", (*models.Product).Release); err != nil {
@@ -70,7 +82,7 @@ func (i *inventoryService) ReleaseItems(ctx context.Context, items []dto.Invento
 
 }
 
-func (i *inventoryService) DeductItems(ctx context.Context, items []dto.InventoryItem) error {
+func (i *inventoryService) DeductItems(ctx context.Context, items []InventoryItem) error {
 	const op = "inventoryService.DeductItems"
 
 	if err := i.applyOnProducts(ctx, items, "deduct", (*models.Product).Deduct); err != nil {
@@ -82,7 +94,7 @@ func (i *inventoryService) DeductItems(ctx context.Context, items []dto.Inventor
 
 func (i *inventoryService) applyOnProducts(
 	ctx context.Context,
-	items []dto.InventoryItem,
+	items []InventoryItem,
 	actionName string,
 	action func(p *models.Product, qty int) error,
 ) error {

@@ -1,4 +1,4 @@
-package promocode
+package operations
 
 import (
 	"context"
@@ -16,24 +16,24 @@ import (
 // minFinalAmount is the minimum payable amount after a discount, in kopecks.
 const minFinalAmount int64 = 200
 
-type Service interface {
+type PromocodeService interface {
 	ValidateAndCalculate(ctx context.Context, userID uuid.UUID, code string, orderAmount int64) (*models.Promocode, int64, error)
 	Apply(ctx context.Context, orderID uuid.UUID, userID uuid.UUID, code string, orderAmount int64) (int64, error)
 	Rollback(ctx context.Context, code string, orderID uuid.UUID) error
 }
 
-type service struct {
+type promocodeService struct {
 	promocodeRepository          repository.PromocodeRepository
 	userPromocodeUsageRepository repository.UserPromocodeUsageRepository
 	txManager                    database.TxManager
 }
 
-func NewService(
+func NewPromocodeService(
 	promocodeRepository repository.PromocodeRepository,
 	userPromocodeUsageRepository repository.UserPromocodeUsageRepository,
 	txManager database.TxManager,
-) *service {
-	return &service{
+) *promocodeService {
+	return &promocodeService{
 		promocodeRepository:          promocodeRepository,
 		userPromocodeUsageRepository: userPromocodeUsageRepository,
 		txManager:                    txManager,
@@ -44,7 +44,7 @@ func normalizeCode(code string) string {
 	return strings.ToUpper(strings.TrimSpace(code))
 }
 
-func IsUnavailable(err error) bool {
+func IsPromocodeUnavailable(err error) bool {
 	return errors.Is(err, apperror.ErrPromocodeNotFound) ||
 		errors.Is(err, apperror.ErrPromocodeExpired) ||
 		errors.Is(err, apperror.ErrPromocodeUsageLimitExceeded) ||
@@ -53,7 +53,7 @@ func IsUnavailable(err error) bool {
 		errors.Is(err, apperror.ErrPromocodeNoDiscount)
 }
 
-func (s *service) ValidateAndCalculate(ctx context.Context, userID uuid.UUID, code string, orderAmount int64) (*models.Promocode, int64, error) {
+func (s *promocodeService) ValidateAndCalculate(ctx context.Context, userID uuid.UUID, code string, orderAmount int64) (*models.Promocode, int64, error) {
 	const op = "promocode.service.ValidateAndCalculate"
 
 	promocode, err := s.promocodeRepository.GetByCode(ctx, normalizeCode(code), repository.GetPromocodeFilter{
@@ -101,7 +101,7 @@ func calculateDiscount(promo *models.Promocode, orderAmount int64) int64 {
 	return max(0, min(discount, orderAmount-minFinalAmount))
 }
 
-func (s *service) validateAndCalculate(ctx context.Context, userID uuid.UUID, promocode *models.Promocode, orderAmount int64) (int64, error) {
+func (s *promocodeService) validateAndCalculate(ctx context.Context, userID uuid.UUID, promocode *models.Promocode, orderAmount int64) (int64, error) {
 	const op = "promocode.service.validateAndCalculate"
 
 	switch {
@@ -131,7 +131,7 @@ func (s *service) validateAndCalculate(ctx context.Context, userID uuid.UUID, pr
 	return discount, nil
 }
 
-func (s *service) Apply(ctx context.Context, orderID uuid.UUID, userID uuid.UUID, code string, orderAmount int64) (int64, error) {
+func (s *promocodeService) Apply(ctx context.Context, orderID uuid.UUID, userID uuid.UUID, code string, orderAmount int64) (int64, error) {
 	const op = "promocode.service.Apply"
 
 	discount, err := database.Transaction(ctx, s.txManager, func(ctx context.Context) (int64, error) {
@@ -173,7 +173,7 @@ func (s *service) Apply(ctx context.Context, orderID uuid.UUID, userID uuid.UUID
 	return discount, nil
 }
 
-func (s *service) Rollback(ctx context.Context, code string, orderID uuid.UUID) error {
+func (s *promocodeService) Rollback(ctx context.Context, code string, orderID uuid.UUID) error {
 	const op = "promocode.service.Rollback"
 
 	err := s.txManager.Wrap(ctx, func(ctx context.Context) error {

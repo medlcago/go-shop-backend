@@ -1,4 +1,4 @@
-package promocode
+package operations
 
 import (
 	"context"
@@ -22,7 +22,7 @@ type PromocodeServiceTestSuite struct {
 	promocodeRepo *repoMocks.MockPromocodeRepository
 	usageRepo     *repoMocks.MockUserPromocodeUsageRepository
 	txManager     *databaseMocks.MockTxManager
-	service       *service
+	service       *promocodeService
 
 	ctx     context.Context
 	userID  uuid.UUID
@@ -34,7 +34,7 @@ func (suite *PromocodeServiceTestSuite) SetupTest() {
 	suite.promocodeRepo = repoMocks.NewMockPromocodeRepository(suite.T())
 	suite.usageRepo = repoMocks.NewMockUserPromocodeUsageRepository(suite.T())
 	suite.txManager = databaseMocks.NewMockTxManager(suite.T())
-	suite.service = NewService(suite.promocodeRepo, suite.usageRepo, suite.txManager)
+	suite.service = NewPromocodeService(suite.promocodeRepo, suite.usageRepo, suite.txManager)
 
 	suite.ctx = context.Background()
 	suite.userID = uuid.New()
@@ -468,9 +468,9 @@ func (suite *PromocodeServiceTestSuite) TestCalculateDiscount() {
 	}
 }
 
-// ==================== IsUnavailable Tests ====================
+// ==================== IsPromocodeUnavailable Tests ====================
 
-func (suite *PromocodeServiceTestSuite) TestIsUnavailable() {
+func (suite *PromocodeServiceTestSuite) TestIsPromocodeUnavailable() {
 	tests := []struct {
 		name string
 		err  error
@@ -493,7 +493,7 @@ func (suite *PromocodeServiceTestSuite) TestIsUnavailable() {
 				err = apperror.Wrap("promocode.service.ValidateAndCalculate", err)
 			}
 
-			suite.Equal(tt.want, IsUnavailable(err))
+			suite.Equal(tt.want, IsPromocodeUnavailable(err))
 		})
 	}
 }

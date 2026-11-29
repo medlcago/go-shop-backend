@@ -1,4 +1,4 @@
-package service
+package operations
 
 import (
 	"context"
@@ -7,6 +7,16 @@ import (
 	"go-shop-backend/pkg/notification"
 	tmpl "go-shop-backend/pkg/template"
 )
+
+type SendEmailConfirmationCodeRequest struct {
+	To      string               `json:"to"`
+	Code    string               `json:"code"`
+	Channel notification.Channel `json:"channel"`
+}
+
+type NotificationService interface {
+	SendEmailConfirmationCode(ctx context.Context, req SendEmailConfirmationCodeRequest) error
+}
 
 type notificationService struct {
 	registry        notification.Registry
@@ -23,25 +33,20 @@ func NewNotificationService(
 	}
 }
 
-func (n *notificationService) SendEmailConfirmationCode(
-	ctx context.Context,
-	to string,
-	code string,
-	channel notification.Channel,
-) error {
+func (n *notificationService) SendEmailConfirmationCode(ctx context.Context, req SendEmailConfirmationCodeRequest) error {
 	const op = "notificationService.SendEmailConfirmationCode"
 
-	if to == "" {
+	if req.To == "" {
 		return apperror.Wrap(op, fmt.Errorf("to is empty"))
 	}
 
-	sender, err := n.registry.Get(channel)
+	sender, err := n.registry.Get(req.Channel)
 	if err != nil {
 		return apperror.Wrap(op, err)
 	}
 
 	data := map[string]string{
-		"Code": code,
+		"Code": req.Code,
 	}
 
 	htmlBody, err := n.templateManager.Render("email_confirmation_code.gohtml", data)
@@ -49,11 +54,11 @@ func (n *notificationService) SendEmailConfirmationCode(
 		return apperror.Wrap(op, err)
 	}
 
-	textBody := fmt.Sprintf("Код подтверждения адреса электронной почты: %s", code)
-	subject := fmt.Sprintf("Ваш код - %s", code)
+	textBody := fmt.Sprintf("Код подтверждения адреса электронной почты: %s", req.Code)
+	subject := fmt.Sprintf("Ваш код - %s", req.Code)
 
 	nt := notification.Notification{
-		To:       to,
+		To:       req.To,
 		Subject:  subject,
 		HTMLBody: htmlBody,
 		TextBody: textBody,

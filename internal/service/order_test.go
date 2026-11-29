@@ -5,10 +5,9 @@ import (
 	"errors"
 	"go-shop-backend/internal/dto"
 	"go-shop-backend/internal/models"
-	promocodeMocks "go-shop-backend/internal/promocode/mocks"
+	operationsMocks "go-shop-backend/internal/operations/mocks"
 	"go-shop-backend/internal/repository"
 	repoMocks "go-shop-backend/internal/repository/mocks"
-	serviceMocks "go-shop-backend/internal/service/mocks"
 	"go-shop-backend/internal/tasks"
 	tasksMocks "go-shop-backend/internal/tasks/mocks"
 	uploadMocks "go-shop-backend/internal/upload/mocks"
@@ -32,8 +31,8 @@ type OrderServiceTestSuite struct {
 	paymentProvider  *paymentproviderMocks.MockProvider
 	orderTask        *tasksMocks.MockOrderTask
 	publicURLBuilder *uploadMocks.MockPublicURLBuilder
-	inventoryService *serviceMocks.MockInventoryService
-	promocodeService *promocodeMocks.MockService
+	inventoryService *operationsMocks.MockInventoryService
+	promocodeService *operationsMocks.MockPromocodeService
 	orderService     *orderService
 
 	ctx              context.Context
@@ -57,8 +56,8 @@ func (suite *OrderServiceTestSuite) SetupTest() {
 	suite.txManager = databaseMocks.NewMockTxManager(suite.T())
 	suite.orderTask = tasksMocks.NewMockOrderTask(suite.T())
 	suite.publicURLBuilder = uploadMocks.NewMockPublicURLBuilder(suite.T())
-	suite.inventoryService = serviceMocks.NewMockInventoryService(suite.T())
-	suite.promocodeService = promocodeMocks.NewMockService(suite.T())
+	suite.inventoryService = operationsMocks.NewMockInventoryService(suite.T())
+	suite.promocodeService = operationsMocks.NewMockPromocodeService(suite.T())
 	suite.orderService = NewOrderService(
 		suite.orderRepo,
 		suite.orderItemRepo,

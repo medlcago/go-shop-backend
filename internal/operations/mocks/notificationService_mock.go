@@ -6,7 +6,7 @@ package mocks
 
 import (
 	"context"
-	"go-shop-backend/pkg/notification"
+	"go-shop-backend/internal/operations"
 
 	mock "github.com/stretchr/testify/mock"
 )
@@ -48,16 +48,16 @@ func (_m *MockNotificationService) EXPECT() *MockNotificationService_Expecter {
 }
 
 // SendEmailConfirmationCode provides a mock function for the type MockNotificationService
-func (_mock *MockNotificationService) SendEmailConfirmationCode(ctx context.Context, to string, code string, channel notification.Channel) error {
-	ret := _mock.Called(ctx, to, code, channel)
+func (_mock *MockNotificationService) SendEmailConfirmationCode(ctx context.Context, req operations.SendEmailConfirmationCodeRequest) error {
+	ret := _mock.Called(ctx, req)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SendEmailConfirmationCode")
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, notification.Channel) error); ok {
-		r0 = returnFunc(ctx, to, code, channel)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, operations.SendEmailConfirmationCodeRequest) error); ok {
+		r0 = returnFunc(ctx, req)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -71,36 +71,24 @@ type MockNotificationService_SendEmailConfirmationCode_Call struct {
 
 // SendEmailConfirmationCode is a helper method to define mock.On call
 //   - ctx context.Context
-//   - to string
-//   - code string
-//   - channel notification.Channel
-func (_e *MockNotificationService_Expecter) SendEmailConfirmationCode(ctx any, to any, code any, channel any) *MockNotificationService_SendEmailConfirmationCode_Call {
-	return &MockNotificationService_SendEmailConfirmationCode_Call{Call: _e.mock.On("SendEmailConfirmationCode", ctx, to, code, channel)}
+//   - req operations.SendEmailConfirmationCodeRequest
+func (_e *MockNotificationService_Expecter) SendEmailConfirmationCode(ctx any, req any) *MockNotificationService_SendEmailConfirmationCode_Call {
+	return &MockNotificationService_SendEmailConfirmationCode_Call{Call: _e.mock.On("SendEmailConfirmationCode", ctx, req)}
 }
 
-func (_c *MockNotificationService_SendEmailConfirmationCode_Call) Run(run func(ctx context.Context, to string, code string, channel notification.Channel)) *MockNotificationService_SendEmailConfirmationCode_Call {
+func (_c *MockNotificationService_SendEmailConfirmationCode_Call) Run(run func(ctx context.Context, req operations.SendEmailConfirmationCodeRequest)) *MockNotificationService_SendEmailConfirmationCode_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 operations.SendEmailConfirmationCodeRequest
 		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		var arg2 string
-		if args[2] != nil {
-			arg2 = args[2].(string)
-		}
-		var arg3 notification.Channel
-		if args[3] != nil {
-			arg3 = args[3].(notification.Channel)
+			arg1 = args[1].(operations.SendEmailConfirmationCodeRequest)
 		}
 		run(
 			arg0,
 			arg1,
-			arg2,
-			arg3,
 		)
 	})
 	return _c
@@ -111,7 +99,7 @@ func (_c *MockNotificationService_SendEmailConfirmationCode_Call) Return(err err
 	return _c
 }
 
-func (_c *MockNotificationService_SendEmailConfirmationCode_Call) RunAndReturn(run func(ctx context.Context, to string, code string, channel notification.Channel) error) *MockNotificationService_SendEmailConfirmationCode_Call {
+func (_c *MockNotificationService_SendEmailConfirmationCode_Call) RunAndReturn(run func(ctx context.Context, req operations.SendEmailConfirmationCodeRequest) error) *MockNotificationService_SendEmailConfirmationCode_Call {
 	_c.Call.Return(run)
 	return _c
 }

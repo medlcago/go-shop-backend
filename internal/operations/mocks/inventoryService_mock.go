@@ -6,8 +6,8 @@ package mocks
 
 import (
 	"context"
-	"go-shop-backend/internal/dto"
 	"go-shop-backend/internal/models"
+	"go-shop-backend/internal/operations"
 
 	"github.com/google/uuid"
 	mock "github.com/stretchr/testify/mock"
@@ -124,7 +124,7 @@ func (_c *MockInventoryService_CheckProduct_Call) RunAndReturn(run func(ctx cont
 }
 
 // DeductItems provides a mock function for the type MockInventoryService
-func (_mock *MockInventoryService) DeductItems(ctx context.Context, items []dto.InventoryItem) error {
+func (_mock *MockInventoryService) DeductItems(ctx context.Context, items []operations.InventoryItem) error {
 	ret := _mock.Called(ctx, items)
 
 	if len(ret) == 0 {
@@ -132,7 +132,7 @@ func (_mock *MockInventoryService) DeductItems(ctx context.Context, items []dto.
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []dto.InventoryItem) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []operations.InventoryItem) error); ok {
 		r0 = returnFunc(ctx, items)
 	} else {
 		r0 = ret.Error(0)
@@ -147,20 +147,20 @@ type MockInventoryService_DeductItems_Call struct {
 
 // DeductItems is a helper method to define mock.On call
 //   - ctx context.Context
-//   - items []dto.InventoryItem
+//   - items []operations.InventoryItem
 func (_e *MockInventoryService_Expecter) DeductItems(ctx any, items any) *MockInventoryService_DeductItems_Call {
 	return &MockInventoryService_DeductItems_Call{Call: _e.mock.On("DeductItems", ctx, items)}
 }
 
-func (_c *MockInventoryService_DeductItems_Call) Run(run func(ctx context.Context, items []dto.InventoryItem)) *MockInventoryService_DeductItems_Call {
+func (_c *MockInventoryService_DeductItems_Call) Run(run func(ctx context.Context, items []operations.InventoryItem)) *MockInventoryService_DeductItems_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 []dto.InventoryItem
+		var arg1 []operations.InventoryItem
 		if args[1] != nil {
-			arg1 = args[1].([]dto.InventoryItem)
+			arg1 = args[1].([]operations.InventoryItem)
 		}
 		run(
 			arg0,
@@ -175,13 +175,13 @@ func (_c *MockInventoryService_DeductItems_Call) Return(err error) *MockInventor
 	return _c
 }
 
-func (_c *MockInventoryService_DeductItems_Call) RunAndReturn(run func(ctx context.Context, items []dto.InventoryItem) error) *MockInventoryService_DeductItems_Call {
+func (_c *MockInventoryService_DeductItems_Call) RunAndReturn(run func(ctx context.Context, items []operations.InventoryItem) error) *MockInventoryService_DeductItems_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ReleaseItems provides a mock function for the type MockInventoryService
-func (_mock *MockInventoryService) ReleaseItems(ctx context.Context, items []dto.InventoryItem) error {
+func (_mock *MockInventoryService) ReleaseItems(ctx context.Context, items []operations.InventoryItem) error {
 	ret := _mock.Called(ctx, items)
 
 	if len(ret) == 0 {
@@ -189,7 +189,7 @@ func (_mock *MockInventoryService) ReleaseItems(ctx context.Context, items []dto
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []dto.InventoryItem) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []operations.InventoryItem) error); ok {
 		r0 = returnFunc(ctx, items)
 	} else {
 		r0 = ret.Error(0)
@@ -204,20 +204,20 @@ type MockInventoryService_ReleaseItems_Call struct {
 
 // ReleaseItems is a helper method to define mock.On call
 //   - ctx context.Context
-//   - items []dto.InventoryItem
+//   - items []operations.InventoryItem
 func (_e *MockInventoryService_Expecter) ReleaseItems(ctx any, items any) *MockInventoryService_ReleaseItems_Call {
 	return &MockInventoryService_ReleaseItems_Call{Call: _e.mock.On("ReleaseItems", ctx, items)}
 }
 
-func (_c *MockInventoryService_ReleaseItems_Call) Run(run func(ctx context.Context, items []dto.InventoryItem)) *MockInventoryService_ReleaseItems_Call {
+func (_c *MockInventoryService_ReleaseItems_Call) Run(run func(ctx context.Context, items []operations.InventoryItem)) *MockInventoryService_ReleaseItems_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 []dto.InventoryItem
+		var arg1 []operations.InventoryItem
 		if args[1] != nil {
-			arg1 = args[1].([]dto.InventoryItem)
+			arg1 = args[1].([]operations.InventoryItem)
 		}
 		run(
 			arg0,
@@ -232,13 +232,13 @@ func (_c *MockInventoryService_ReleaseItems_Call) Return(err error) *MockInvento
 	return _c
 }
 
-func (_c *MockInventoryService_ReleaseItems_Call) RunAndReturn(run func(ctx context.Context, items []dto.InventoryItem) error) *MockInventoryService_ReleaseItems_Call {
+func (_c *MockInventoryService_ReleaseItems_Call) RunAndReturn(run func(ctx context.Context, items []operations.InventoryItem) error) *MockInventoryService_ReleaseItems_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ReserveItems provides a mock function for the type MockInventoryService
-func (_mock *MockInventoryService) ReserveItems(ctx context.Context, items []dto.InventoryItem) error {
+func (_mock *MockInventoryService) ReserveItems(ctx context.Context, items []operations.InventoryItem) error {
 	ret := _mock.Called(ctx, items)
 
 	if len(ret) == 0 {
@@ -246,7 +246,7 @@ func (_mock *MockInventoryService) ReserveItems(ctx context.Context, items []dto
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []dto.InventoryItem) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []operations.InventoryItem) error); ok {
 		r0 = returnFunc(ctx, items)
 	} else {
 		r0 = ret.Error(0)
@@ -261,20 +261,20 @@ type MockInventoryService_ReserveItems_Call struct {
 
 // ReserveItems is a helper method to define mock.On call
 //   - ctx context.Context
-//   - items []dto.InventoryItem
+//   - items []operations.InventoryItem
 func (_e *MockInventoryService_Expecter) ReserveItems(ctx any, items any) *MockInventoryService_ReserveItems_Call {
 	return &MockInventoryService_ReserveItems_Call{Call: _e.mock.On("ReserveItems", ctx, items)}
 }
 
-func (_c *MockInventoryService_ReserveItems_Call) Run(run func(ctx context.Context, items []dto.InventoryItem)) *MockInventoryService_ReserveItems_Call {
+func (_c *MockInventoryService_ReserveItems_Call) Run(run func(ctx context.Context, items []operations.InventoryItem)) *MockInventoryService_ReserveItems_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 []dto.InventoryItem
+		var arg1 []operations.InventoryItem
 		if args[1] != nil {
-			arg1 = args[1].([]dto.InventoryItem)
+			arg1 = args[1].([]operations.InventoryItem)
 		}
 		run(
 			arg0,
@@ -289,7 +289,7 @@ func (_c *MockInventoryService_ReserveItems_Call) Return(err error) *MockInvento
 	return _c
 }
 
-func (_c *MockInventoryService_ReserveItems_Call) RunAndReturn(run func(ctx context.Context, items []dto.InventoryItem) error) *MockInventoryService_ReserveItems_Call {
+func (_c *MockInventoryService_ReserveItems_Call) RunAndReturn(run func(ctx context.Context, items []operations.InventoryItem) error) *MockInventoryService_ReserveItems_Call {
 	_c.Call.Return(run)
 	return _c
 }

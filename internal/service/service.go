@@ -4,7 +4,6 @@ import (
 	"context"
 	"go-shop-backend/internal/dto"
 	"go-shop-backend/internal/models"
-	"go-shop-backend/pkg/notification"
 
 	"github.com/google/uuid"
 )
@@ -70,17 +69,6 @@ type WishlistService interface {
 	AddItem(ctx context.Context, userID uuid.UUID, wishlistID uuid.UUID, req dto.AddWishlistItemRequest) (*dto.WishlistResponse, error)
 	UpdateItem(ctx context.Context, userID uuid.UUID, wishlistID uuid.UUID, itemID uuid.UUID, req dto.UpdateWishlistItemRequest) (*dto.WishlistResponse, error)
 	RemoveItem(ctx context.Context, userID, wishlistID, itemID uuid.UUID) (*dto.WishlistResponse, error)
-}
-
-type NotificationService interface {
-	SendEmailConfirmationCode(ctx context.Context, to string, code string, channel notification.Channel) error
-}
-
-type InventoryService interface {
-	CheckProduct(ctx context.Context, productID uuid.UUID, quantity int) (*models.Product, error)
-	ReserveItems(ctx context.Context, items []dto.InventoryItem) error
-	ReleaseItems(ctx context.Context, items []dto.InventoryItem) error
-	DeductItems(ctx context.Context, items []dto.InventoryItem) error
 }
 
 type PaymentService interface {
