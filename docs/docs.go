@@ -1863,6 +1863,160 @@ const docTemplate = `{
                 }
             }
         },
+        "/orders/{id}/promocode": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Orders"
+                ],
+                "summary": "Apply or replace a promocode on a draft order",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Order ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Session ID",
+                        "name": "X-Session-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "Promocode",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/go-shop-backend_internal_dto.ApplyPromocodeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/go-shop-backend_pkg_response.Response-go-shop-backend_internal_dto_OrderResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/go-shop-backend_pkg_response.Response-any"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/go-shop-backend_pkg_response.Response-any"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/go-shop-backend_pkg_response.Response-any"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/go-shop-backend_pkg_response.Response-any"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/go-shop-backend_pkg_response.Response-any"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Orders"
+                ],
+                "summary": "Remove a promocode from a draft order",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Order ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Session ID",
+                        "name": "X-Session-ID",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/go-shop-backend_pkg_response.Response-go-shop-backend_internal_dto_OrderResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/go-shop-backend_pkg_response.Response-any"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/go-shop-backend_pkg_response.Response-any"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/go-shop-backend_pkg_response.Response-any"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/go-shop-backend_pkg_response.Response-any"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/go-shop-backend_pkg_response.Response-any"
+                        }
+                    }
+                }
+            }
+        },
         "/payments": {
             "post": {
                 "security": [
@@ -3597,6 +3751,19 @@ const docTemplate = `{
                 }
             }
         },
+        "go-shop-backend_internal_dto.ApplyPromocodeRequest": {
+            "type": "object",
+            "required": [
+                "code"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "minLength": 1
+                }
+            }
+        },
         "go-shop-backend_internal_dto.AttachFileRequest": {
             "type": "object",
             "required": [
@@ -3896,29 +4063,36 @@ const docTemplate = `{
         "go-shop-backend_internal_dto.GeneratePresignedURLRequest": {
             "type": "object",
             "required": [
+                "checksum_sha_256",
                 "content_type",
                 "entity",
-                "ext",
-                "purpose"
+                "purpose",
+                "size"
             ],
             "properties": {
+                "checksum_sha_256": {
+                    "type": "string"
+                },
                 "content_type": {
                     "type": "string"
                 },
                 "entity": {
                     "$ref": "#/definitions/go-shop-backend_internal_dto.UploadEntity"
                 },
-                "ext": {
-                    "type": "string"
-                },
                 "purpose": {
                     "type": "string"
+                },
+                "size": {
+                    "type": "integer"
                 }
             }
         },
         "go-shop-backend_internal_dto.GeneratePresignedURLResponse": {
             "type": "object",
             "properties": {
+                "checksum_sha_256": {
+                    "type": "string"
+                },
                 "content_type": {
                     "type": "string"
                 },
@@ -3962,7 +4136,7 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
-                "images": {
+                "uploads": {
                     "type": "array",
                     "items": {
                         "type": "object",
@@ -4013,8 +4187,14 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "discount": {
+                    "type": "integer"
+                },
                 "expires_at": {
                     "type": "string"
+                },
+                "final_amount": {
+                    "type": "integer"
                 },
                 "id": {
                     "type": "string"
@@ -4032,6 +4212,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "payment_id": {
+                    "type": "string"
+                },
+                "promocode": {
                     "type": "string"
                 },
                 "provider_name": {
@@ -4146,12 +4329,6 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
-                "images": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/go-shop-backend_internal_dto.UploadResponse"
-                    }
-                },
                 "is_active": {
                     "type": "boolean"
                 },
@@ -4172,6 +4349,12 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "type": "string"
+                },
+                "uploads": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/go-shop-backend_internal_dto.UploadResponse"
+                    }
                 }
             }
         },
@@ -4349,7 +4532,7 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
-                "media_type": {
+                "purpose": {
                     "type": "string"
                 },
                 "updated_at": {

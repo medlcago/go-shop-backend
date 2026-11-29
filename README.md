@@ -48,16 +48,18 @@
 
 ### Orders
 
-| Method | Endpoint                           | Description           |
-|--------|------------------------------------|-----------------------|
-| GET    | `/api/v1/orders`                   | List my orders        |
-| GET    | `/api/v1/orders/:id`               | Get order details     |
-| POST   | `/api/v1/orders`                   | Create order          |
-| POST   | `/api/v1/orders/:id/items`         | Add item              |
-| DELETE | `/api/v1/orders/:id/items/:itemID` | Remove item           |
-| DELETE | `/api/v1/orders/:id/items`         | Clear Items           |
-| POST   | `/api/v1/orders/:id/checkout`      | Checkout order (auth) |
-| POST   | `/api/v1/orders/:id/cancel`        | Cancel order (auth)   |
+| Method | Endpoint                           | Description                       |
+|--------|------------------------------------|-----------------------------------|
+| GET    | `/api/v1/orders`                   | List my orders                    |
+| GET    | `/api/v1/orders/:id`               | Get order details                 |
+| POST   | `/api/v1/orders`                   | Create order                      |
+| POST   | `/api/v1/orders/:id/items`         | Add item                          |
+| DELETE | `/api/v1/orders/:id/items/:itemID` | Remove item                       |
+| DELETE | `/api/v1/orders/:id/items`         | Clear Items                       |
+| POST   | `/api/v1/orders/:id/promocode`     | Apply or replace promocode (auth) |
+| DELETE | `/api/v1/orders/:id/promocode`     | Remove promocode (auth)           |
+| POST   | `/api/v1/orders/:id/checkout`      | Checkout order (auth)             |
+| POST   | `/api/v1/orders/:id/cancel`        | Cancel order (auth)               |
 
 ### Categories
 

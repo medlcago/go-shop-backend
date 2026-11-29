@@ -44,6 +44,7 @@ var (
 	ErrOrderNotFound      = New(http.StatusNotFound, "order not found")
 	ErrOrderExpired       = New(http.StatusForbidden, "order is expired")
 
+	ErrInvalidPaymentAmount  = New(http.StatusBadRequest, "payment amount must be positive")
 	ErrPaymentAlreadyCreated = New(http.StatusConflict, "payment already created for this order")
 	ErrPaymentMethodNotFound = New(http.StatusNotFound, "payment method not found")
 
@@ -62,6 +63,14 @@ var (
 	ErrEmailAlreadyConfirmed            = New(http.StatusConflict, "email already confirmed")
 
 	ErrAddressNotFound = New(http.StatusNotFound, "address not found")
+
+	ErrPromocodeNotFound           = New(http.StatusNotFound, "promocode not found")
+	ErrPromocodeExpired            = New(http.StatusBadRequest, "promocode expired")
+	ErrPromocodeInactive           = New(http.StatusConflict, "promocode is inactive")
+	ErrPromocodeUsageLimitExceeded = New(http.StatusBadRequest, "promocode usage limit exceeded")
+	ErrOrderAmountBelowMinimum     = New(http.StatusBadRequest, "order amount below minimum for promocode")
+	ErrPromocodeNoDiscount         = New(http.StatusBadRequest, "promocode does not reduce the order amount")
+	ErrPromocodeAlreadyUsed        = New(http.StatusBadRequest, "promocode already used by user")
 )
 
 type AppError struct {

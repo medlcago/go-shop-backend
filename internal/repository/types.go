@@ -38,3 +38,7 @@ type ListOrderFilter struct {
 type ListWishlistFilter struct {
 	LimitOffsetFilter
 }
+
+type GetPromocodeFilter struct {
+	IncludeDeleted bool
+}

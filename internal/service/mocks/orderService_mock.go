@@ -135,6 +135,92 @@ func (_c *MockOrderService_AddItem_Call) RunAndReturn(run func(ctx context.Conte
 	return _c
 }
 
+// ApplyPromocode provides a mock function for the type MockOrderService
+func (_mock *MockOrderService) ApplyPromocode(ctx context.Context, userID uuid.UUID, sessionID uuid.UUID, orderID uuid.UUID, req dto.ApplyPromocodeRequest) (*dto.OrderResponse, error) {
+	ret := _mock.Called(ctx, userID, sessionID, orderID, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ApplyPromocode")
+	}
+
+	var r0 *dto.OrderResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, dto.ApplyPromocodeRequest) (*dto.OrderResponse, error)); ok {
+		return returnFunc(ctx, userID, sessionID, orderID, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, dto.ApplyPromocodeRequest) *dto.OrderResponse); ok {
+		r0 = returnFunc(ctx, userID, sessionID, orderID, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*dto.OrderResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, dto.ApplyPromocodeRequest) error); ok {
+		r1 = returnFunc(ctx, userID, sessionID, orderID, req)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderService_ApplyPromocode_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ApplyPromocode'
+type MockOrderService_ApplyPromocode_Call struct {
+	*mock.Call
+}
+
+// ApplyPromocode is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID uuid.UUID
+//   - sessionID uuid.UUID
+//   - orderID uuid.UUID
+//   - req dto.ApplyPromocodeRequest
+func (_e *MockOrderService_Expecter) ApplyPromocode(ctx any, userID any, sessionID any, orderID any, req any) *MockOrderService_ApplyPromocode_Call {
+	return &MockOrderService_ApplyPromocode_Call{Call: _e.mock.On("ApplyPromocode", ctx, userID, sessionID, orderID, req)}
+}
+
+func (_c *MockOrderService_ApplyPromocode_Call) Run(run func(ctx context.Context, userID uuid.UUID, sessionID uuid.UUID, orderID uuid.UUID, req dto.ApplyPromocodeRequest)) *MockOrderService_ApplyPromocode_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		var arg2 uuid.UUID
+		if args[2] != nil {
+			arg2 = args[2].(uuid.UUID)
+		}
+		var arg3 uuid.UUID
+		if args[3] != nil {
+			arg3 = args[3].(uuid.UUID)
+		}
+		var arg4 dto.ApplyPromocodeRequest
+		if args[4] != nil {
+			arg4 = args[4].(dto.ApplyPromocodeRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderService_ApplyPromocode_Call) Return(orderResponse *dto.OrderResponse, err error) *MockOrderService_ApplyPromocode_Call {
+	_c.Call.Return(orderResponse, err)
+	return _c
+}
+
+func (_c *MockOrderService_ApplyPromocode_Call) RunAndReturn(run func(ctx context.Context, userID uuid.UUID, sessionID uuid.UUID, orderID uuid.UUID, req dto.ApplyPromocodeRequest) (*dto.OrderResponse, error)) *MockOrderService_ApplyPromocode_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // CancelOrder provides a mock function for the type MockOrderService
 func (_mock *MockOrderService) CancelOrder(ctx context.Context, userID uuid.UUID, orderID uuid.UUID) error {
 	ret := _mock.Called(ctx, userID, orderID)
@@ -686,6 +772,86 @@ func (_c *MockOrderService_RemoveItem_Call) Return(orderResponse *dto.OrderRespo
 }
 
 func (_c *MockOrderService_RemoveItem_Call) RunAndReturn(run func(ctx context.Context, userID *uuid.UUID, sessionID uuid.UUID, orderID uuid.UUID, itemID uuid.UUID) (*dto.OrderResponse, error)) *MockOrderService_RemoveItem_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RemovePromocode provides a mock function for the type MockOrderService
+func (_mock *MockOrderService) RemovePromocode(ctx context.Context, userID uuid.UUID, sessionID uuid.UUID, orderID uuid.UUID) (*dto.OrderResponse, error) {
+	ret := _mock.Called(ctx, userID, sessionID, orderID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RemovePromocode")
+	}
+
+	var r0 *dto.OrderResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (*dto.OrderResponse, error)); ok {
+		return returnFunc(ctx, userID, sessionID, orderID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) *dto.OrderResponse); ok {
+		r0 = returnFunc(ctx, userID, sessionID, orderID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*dto.OrderResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) error); ok {
+		r1 = returnFunc(ctx, userID, sessionID, orderID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderService_RemovePromocode_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RemovePromocode'
+type MockOrderService_RemovePromocode_Call struct {
+	*mock.Call
+}
+
+// RemovePromocode is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID uuid.UUID
+//   - sessionID uuid.UUID
+//   - orderID uuid.UUID
+func (_e *MockOrderService_Expecter) RemovePromocode(ctx any, userID any, sessionID any, orderID any) *MockOrderService_RemovePromocode_Call {
+	return &MockOrderService_RemovePromocode_Call{Call: _e.mock.On("RemovePromocode", ctx, userID, sessionID, orderID)}
+}
+
+func (_c *MockOrderService_RemovePromocode_Call) Run(run func(ctx context.Context, userID uuid.UUID, sessionID uuid.UUID, orderID uuid.UUID)) *MockOrderService_RemovePromocode_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		var arg2 uuid.UUID
+		if args[2] != nil {
+			arg2 = args[2].(uuid.UUID)
+		}
+		var arg3 uuid.UUID
+		if args[3] != nil {
+			arg3 = args[3].(uuid.UUID)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderService_RemovePromocode_Call) Return(orderResponse *dto.OrderResponse, err error) *MockOrderService_RemovePromocode_Call {
+	_c.Call.Return(orderResponse, err)
+	return _c
+}
+
+func (_c *MockOrderService_RemovePromocode_Call) RunAndReturn(run func(ctx context.Context, userID uuid.UUID, sessionID uuid.UUID, orderID uuid.UUID) (*dto.OrderResponse, error)) *MockOrderService_RemovePromocode_Call {
 	_c.Call.Return(run)
 	return _c
 }

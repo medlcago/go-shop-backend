@@ -29,5 +29,7 @@ func RegisterRoutes(r fiber.Router, orderHandler *Handler) {
 	{
 		protectedOrderGroup.Post("/:id<guid>/checkout", orderHandler.Checkout)
 		protectedOrderGroup.Post("/:id<guid>/cancel", orderHandler.CancelOrder)
+		protectedOrderGroup.Post("/:id<guid>/promocode", orderHandler.ApplyPromocode)
+		protectedOrderGroup.Delete("/:id<guid>/promocode", orderHandler.RemovePromocode)
 	}
 }

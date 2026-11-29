@@ -238,7 +238,11 @@ func (p *paymentService) createPaymentRequest(
 ) (*paymentprovider.CreatePaymentRequest, error) {
 	const op = "paymentService.createPaymentRequest"
 
-	rubles := decimal.NewFromInt(order.TotalAmount).Div(decimal.NewFromInt(100))
+	finalAmount := order.FinalAmount()
+	if finalAmount <= 0 {
+		return nil, apperror.Wrap(op, apperror.ErrInvalidPaymentAmount)
+	}
+	rubles := decimal.NewFromInt(finalAmount).Div(decimal.NewFromInt(100))
 
 	createPaymentRequest := &paymentprovider.CreatePaymentRequest{
 		Amount:   rubles.String(),

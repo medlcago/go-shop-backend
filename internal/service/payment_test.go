@@ -81,6 +81,7 @@ func (suite *PaymentServiceTestSuite) TestCreatePayment_Success() {
 		Status:      models.OrderStatusPending,
 		ExpiresAt:   new(time.Now().UTC().Add(10 * time.Minute)),
 		TotalAmount: 100_000,
+		Discount:    12_345,
 	}
 
 	payment := &paymentprovider.Payment{
@@ -98,7 +99,7 @@ func (suite *PaymentServiceTestSuite) TestCreatePayment_Success() {
 		Return(suite.providerName).Once()
 
 	suite.provider.EXPECT().CreatePayment(suite.ctx, &paymentprovider.CreatePaymentRequest{
-		Amount:   decimal.NewFromInt(order.TotalAmount).Div(decimal.NewFromInt(100)).String(),
+		Amount:   "876.55",
 		Currency: paymentprovider.CurrencyRUB,
 		Metadata: paymentprovider.Metadata{
 			UserID:  suite.userID,

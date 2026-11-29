@@ -52,6 +52,15 @@ definitions:
       updated_at:
         type: string
     type: object
+  go-shop-backend_internal_dto.ApplyPromocodeRequest:
+    properties:
+      code:
+        maxLength: 64
+        minLength: 1
+        type: string
+    required:
+    - code
+    type: object
   go-shop-backend_internal_dto.AttachFileRequest:
     properties:
       entity:
@@ -258,22 +267,27 @@ definitions:
     type: object
   go-shop-backend_internal_dto.GeneratePresignedURLRequest:
     properties:
+      checksum_sha_256:
+        type: string
       content_type:
         type: string
       entity:
         $ref: '#/definitions/go-shop-backend_internal_dto.UploadEntity'
-      ext:
-        type: string
       purpose:
         type: string
+      size:
+        type: integer
     required:
+    - checksum_sha_256
     - content_type
     - entity
-    - ext
     - purpose
+    - size
     type: object
   go-shop-backend_internal_dto.GeneratePresignedURLResponse:
     properties:
+      checksum_sha_256:
+        type: string
       content_type:
         type: string
       expire_date:
@@ -302,7 +316,7 @@ definitions:
     properties:
       id:
         type: string
-      images:
+      uploads:
         items:
           properties:
             url:
@@ -335,8 +349,12 @@ definitions:
         type: string
       created_at:
         type: string
+      discount:
+        type: integer
       expires_at:
         type: string
+      final_amount:
+        type: integer
       id:
         type: string
       is_guest_order:
@@ -348,6 +366,8 @@ definitions:
       paid_at:
         type: string
       payment_id:
+        type: string
+      promocode:
         type: string
       provider_name:
         type: string
@@ -424,10 +444,6 @@ definitions:
         type: string
       id:
         type: string
-      images:
-        items:
-          $ref: '#/definitions/go-shop-backend_internal_dto.UploadResponse'
-        type: array
       is_active:
         type: boolean
       name:
@@ -442,6 +458,10 @@ definitions:
         type: integer
       updated_at:
         type: string
+      uploads:
+        items:
+          $ref: '#/definitions/go-shop-backend_internal_dto.UploadResponse'
+        type: array
     type: object
   go-shop-backend_internal_dto.ProductUpdateRequest:
     properties:
@@ -568,7 +588,7 @@ definitions:
         type: string
       id:
         type: string
-      media_type:
+      purpose:
         type: string
       updated_at:
         type: string
@@ -2550,6 +2570,107 @@ paths:
       security:
       - BearerAuth: []
       summary: Remove item from order
+      tags:
+      - Orders
+  /orders/{id}/promocode:
+    delete:
+      parameters:
+      - description: Order ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Session ID
+        format: uuid
+        in: header
+        name: X-Session-ID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/go-shop-backend_pkg_response.Response-go-shop-backend_internal_dto_OrderResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/go-shop-backend_pkg_response.Response-any'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/go-shop-backend_pkg_response.Response-any'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/go-shop-backend_pkg_response.Response-any'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/go-shop-backend_pkg_response.Response-any'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/go-shop-backend_pkg_response.Response-any'
+      security:
+      - BearerAuth: []
+      summary: Remove a promocode from a draft order
+      tags:
+      - Orders
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Order ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Session ID
+        format: uuid
+        in: header
+        name: X-Session-ID
+        required: true
+        type: string
+      - description: Promocode
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/go-shop-backend_internal_dto.ApplyPromocodeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/go-shop-backend_pkg_response.Response-go-shop-backend_internal_dto_OrderResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/go-shop-backend_pkg_response.Response-any'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/go-shop-backend_pkg_response.Response-any'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/go-shop-backend_pkg_response.Response-any'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/go-shop-backend_pkg_response.Response-any'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/go-shop-backend_pkg_response.Response-any'
+      security:
+      - BearerAuth: []
+      summary: Apply or replace a promocode on a draft order
       tags:
       - Orders
   /payments:

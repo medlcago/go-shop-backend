@@ -5,6 +5,7 @@ import (
 	"errors"
 	"go-shop-backend/internal/dto"
 	"go-shop-backend/internal/models"
+	promocodeMocks "go-shop-backend/internal/promocode/mocks"
 	"go-shop-backend/internal/repository"
 	repoMocks "go-shop-backend/internal/repository/mocks"
 	serviceMocks "go-shop-backend/internal/service/mocks"
@@ -32,6 +33,7 @@ type OrderServiceTestSuite struct {
 	orderTask        *tasksMocks.MockOrderTask
 	publicURLBuilder *uploadMocks.MockPublicURLBuilder
 	inventoryService *serviceMocks.MockInventoryService
+	promocodeService *promocodeMocks.MockService
 	orderService     *orderService
 
 	ctx              context.Context
@@ -56,6 +58,7 @@ func (suite *OrderServiceTestSuite) SetupTest() {
 	suite.orderTask = tasksMocks.NewMockOrderTask(suite.T())
 	suite.publicURLBuilder = uploadMocks.NewMockPublicURLBuilder(suite.T())
 	suite.inventoryService = serviceMocks.NewMockInventoryService(suite.T())
+	suite.promocodeService = promocodeMocks.NewMockService(suite.T())
 	suite.orderService = NewOrderService(
 		suite.orderRepo,
 		suite.orderItemRepo,
@@ -65,6 +68,7 @@ func (suite *OrderServiceTestSuite) SetupTest() {
 		suite.orderCancelDelay,
 		suite.publicURLBuilder,
 		suite.inventoryService,
+		suite.promocodeService,
 	)
 
 	suite.ctx = context.Background()
@@ -292,6 +296,8 @@ func (suite *OrderServiceTestSuite) TestAddItem_Success() {
 	}
 
 	orderTotalAmount := int64(2_000)
+	promo := &models.Promocode{Code: "WELCOME10"}
+	discount := int64(200)
 
 	req := dto.AddOrderItemRequest{
 		ProductID: suite.productID,
@@ -303,7 +309,9 @@ func (suite *OrderServiceTestSuite) TestAddItem_Success() {
 		UserID:      &suite.userID,
 		SessionID:   suite.sessionID,
 		Status:      models.OrderStatusDraft,
-		TotalAmount: orderTotalAmount,
+		TotalAmount: 1_000,
+		Promocode:   &promo.Code,
+		Discount:    100,
 		Items: []models.OrderItem{
 			{
 				ID:          suite.itemID,
@@ -344,8 +352,12 @@ func (suite *OrderServiceTestSuite) TestAddItem_Success() {
 	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
 		Return(order, nil).Once()
 
+	suite.promocodeService.EXPECT().ValidateAndCalculate(suite.ctx, suite.userID, promo.Code, orderTotalAmount).
+		Return(promo, discount, nil).Once()
+
 	suite.orderRepo.EXPECT().Update(suite.ctx, mock.MatchedBy(func(o *models.Order) bool {
-		return o.TotalAmount == orderTotalAmount
+		return o.TotalAmount == orderTotalAmount && o.Discount == discount &&
+			o.Promocode != nil && *o.Promocode == promo.Code
 	})).
 		Return(nil).Once()
 
@@ -359,7 +371,10 @@ func (suite *OrderServiceTestSuite) TestAddItem_Success() {
 	suite.Equal(suite.orderID, response.ID)
 	suite.Len(response.Items, 1)
 	suite.Equal(response.Items[0].ProductID, suite.productID)
-	suite.Equal(response.TotalAmount, orderTotalAmount)
+	suite.Equal(orderTotalAmount, response.TotalAmount)
+	suite.Equal(&promo.Code, response.Promocode)
+	suite.Equal(discount, response.Discount)
+	suite.Equal(int64(1_800), response.FinalAmount)
 	suite.Len(response.Items[0].Product.Uploads, 2)
 	suite.NotEmpty(response.Items[0].Product.Uploads[0].URL)
 	suite.NotEmpty(response.Items[0].Product.Uploads[1].URL)
@@ -564,7 +579,9 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_Success() {
 		UserID:      &suite.userID,
 		SessionID:   suite.sessionID,
 		Status:      models.OrderStatusDraft,
-		TotalAmount: orderTotalAmount,
+		TotalAmount: 18_500,
+		Promocode:   new("MINIMUM"),
+		Discount:    1_000,
 		Items:       []models.OrderItem{order.Items[1]},
 	}
 
@@ -582,8 +599,11 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_Success() {
 	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
 		Return(orderAfterDelete, nil).Once()
 
+	suite.promocodeService.EXPECT().ValidateAndCalculate(suite.ctx, suite.userID, "MINIMUM", orderTotalAmount).
+		Return(nil, 0, apperror.ErrOrderAmountBelowMinimum).Once()
+
 	suite.orderRepo.EXPECT().Update(suite.ctx, mock.MatchedBy(func(o *models.Order) bool {
-		return o.TotalAmount == orderTotalAmount
+		return o.TotalAmount == orderTotalAmount && o.Discount == 0 && o.Promocode == nil
 	})).
 		Return(nil).Once()
 
@@ -594,7 +614,9 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_Success() {
 
 	suite.NoError(err)
 	suite.NotNil(response)
-	suite.Equal(response.TotalAmount, orderTotalAmount)
+	suite.Equal(orderTotalAmount, response.TotalAmount)
+	suite.Equal(orderTotalAmount, response.FinalAmount)
+	suite.Nil(response.Promocode)
 }
 
 func (suite *OrderServiceTestSuite) TestRemoveItem_OrderNotFound() {
@@ -719,6 +741,7 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_RepositoryError() {
 
 func (suite *OrderServiceTestSuite) TestClear_Success() {
 	orderTotalAmount := int64(0)
+	promoCode := "WELCOME10"
 
 	order := &models.Order{
 		ID:          suite.orderID,
@@ -726,6 +749,8 @@ func (suite *OrderServiceTestSuite) TestClear_Success() {
 		SessionID:   suite.sessionID,
 		Status:      models.OrderStatusDraft,
 		TotalAmount: 2000,
+		Promocode:   &promoCode,
+		Discount:    200,
 		Items: []models.OrderItem{
 			{ID: suite.itemID, Quantity: 2, UnitPrice: 1000},
 		},
@@ -736,7 +761,9 @@ func (suite *OrderServiceTestSuite) TestClear_Success() {
 		UserID:      &suite.userID,
 		SessionID:   suite.sessionID,
 		Status:      models.OrderStatusDraft,
-		TotalAmount: orderTotalAmount,
+		TotalAmount: order.TotalAmount,
+		Promocode:   order.Promocode,
+		Discount:    order.Discount,
 		Items:       []models.OrderItem{},
 	}
 
@@ -755,7 +782,7 @@ func (suite *OrderServiceTestSuite) TestClear_Success() {
 		Return(clearedOrder, nil).Once()
 
 	suite.orderRepo.EXPECT().Update(suite.ctx, mock.MatchedBy(func(o *models.Order) bool {
-		return o.TotalAmount == orderTotalAmount
+		return o.TotalAmount == orderTotalAmount && o.Discount == 0 && o.Promocode == nil
 	})).
 		Return(nil).Once()
 
@@ -764,6 +791,9 @@ func (suite *OrderServiceTestSuite) TestClear_Success() {
 	suite.NoError(err)
 	suite.NotNil(response)
 	suite.Equal(orderTotalAmount, response.TotalAmount)
+	suite.Equal(int64(0), response.Discount)
+	suite.Equal(int64(0), response.FinalAmount)
+	suite.Nil(response.Promocode)
 	suite.Len(response.Items, 0)
 }
 
@@ -860,6 +890,275 @@ func (suite *OrderServiceTestSuite) TestClear_RepositoryError() {
 	suite.ErrorContains(err, "orderService.Clear")
 }
 
+// ==================== ApplyPromocode Tests ====================
+
+func (suite *OrderServiceTestSuite) TestApplyPromocode_Success() {
+	order := &models.Order{
+		ID:        suite.orderID,
+		UserID:    &suite.userID,
+		SessionID: suite.sessionID,
+		Status:    models.OrderStatusDraft,
+		Items: []models.OrderItem{
+			{Quantity: 2, UnitPrice: 1000},
+		},
+	}
+
+	promo := &models.Promocode{
+		Code: "WELCOME10",
+	}
+
+	req := dto.ApplyPromocodeRequest{
+		Code: "welcome10",
+	}
+
+	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
+		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+			return fn(ctx)
+		}).Once()
+
+	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+		Return(order, nil).Once()
+
+	suite.promocodeService.EXPECT().ValidateAndCalculate(suite.ctx, suite.userID, req.Code, int64(2000)).
+		Return(promo, 200, nil).Once()
+
+	suite.orderRepo.EXPECT().Update(suite.ctx, mock.MatchedBy(func(o *models.Order) bool {
+		return o.ID == suite.orderID &&
+			o.Promocode != nil &&
+			*o.Promocode == promo.Code &&
+			o.TotalAmount == 2000 &&
+			o.Discount == 200
+	})).Return(nil).Once()
+
+	response, err := suite.orderService.ApplyPromocode(suite.ctx, suite.userID, suite.sessionID, suite.orderID, req)
+
+	suite.NoError(err)
+	suite.NotNil(response)
+	suite.NotNil(response.Promocode)
+
+	suite.Equal(promo.Code, *response.Promocode)
+	suite.Equal(int64(2000), response.TotalAmount)
+	suite.Equal(int64(200), response.Discount)
+	suite.Equal(int64(1800), response.FinalAmount)
+}
+
+func (suite *OrderServiceTestSuite) TestApplyPromocode_OrderNotFound() {
+	req := dto.ApplyPromocodeRequest{
+		Code: "welcome10",
+	}
+
+	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
+		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+			return fn(ctx)
+		}).Once()
+
+	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+		Return(nil, repository.ErrRecordNotFound).Once()
+
+	response, err := suite.orderService.ApplyPromocode(suite.ctx, suite.userID, suite.sessionID, suite.orderID, req)
+
+	suite.Nil(response)
+	suite.ErrorIs(err, apperror.ErrForbidden)
+	suite.ErrorContains(err, "orderService.ApplyPromocode")
+}
+
+func (suite *OrderServiceTestSuite) TestApplyPromocode_Expired() {
+	order := &models.Order{
+		ID:          suite.orderID,
+		UserID:      &suite.userID,
+		SessionID:   suite.sessionID,
+		Status:      models.OrderStatusDraft,
+		Promocode:   new("WELCOME10"),
+		TotalAmount: 2_000,
+		Discount:    200,
+		Items:       []models.OrderItem{{Quantity: 2, UnitPrice: 1_000}},
+	}
+	req := dto.ApplyPromocodeRequest{Code: "EXPIRED"}
+
+	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
+		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+			return fn(ctx)
+		}).Once()
+
+	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+		Return(order, nil).Once()
+
+	suite.promocodeService.EXPECT().ValidateAndCalculate(suite.ctx, suite.userID, req.Code, int64(2_000)).
+		Return(nil, 0, apperror.ErrPromocodeExpired).Once()
+
+	response, err := suite.orderService.ApplyPromocode(suite.ctx, suite.userID, suite.sessionID, suite.orderID, req)
+
+	suite.Nil(response)
+	suite.ErrorIs(err, apperror.ErrPromocodeExpired)
+	suite.ErrorContains(err, "orderService.ApplyPromocode")
+}
+
+func (suite *OrderServiceTestSuite) TestApplyPromocode_InvalidOrderStatus() {
+	tests := []struct {
+		name   string
+		status models.OrderStatus
+	}{
+		{
+			name:   "status pending",
+			status: models.OrderStatusPending,
+		},
+		{
+			name:   "status paid",
+			status: models.OrderStatusPaid,
+		},
+		{
+			name:   "status canceled",
+			status: models.OrderStatusCanceled,
+		},
+		{
+			name:   "status completed",
+			status: models.OrderStatusCompleted,
+		},
+	}
+
+	for _, tt := range tests {
+		suite.Run(tt.name, func() {
+			order := &models.Order{
+				ID:        suite.orderID,
+				UserID:    &suite.userID,
+				SessionID: suite.sessionID,
+				Status:    tt.status,
+			}
+
+			req := dto.ApplyPromocodeRequest{
+				Code: "welcome10",
+			}
+
+			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
+				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+					return fn(ctx)
+				}).Once()
+
+			suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+				Return(order, nil).Once()
+
+			response, err := suite.orderService.ApplyPromocode(suite.ctx, suite.userID, suite.sessionID, suite.orderID, req)
+
+			suite.Nil(response)
+			suite.ErrorIs(err, apperror.ErrInvalidOrderStatus)
+			suite.ErrorContains(err, "orderService.ApplyPromocode")
+		})
+	}
+}
+
+// ==================== RemovePromocode Tests ====================
+
+func (suite *OrderServiceTestSuite) TestRemovePromocode_Success() {
+	promoCode := "WELCOME10"
+
+	order := &models.Order{
+		ID:          suite.orderID,
+		UserID:      &suite.userID,
+		SessionID:   suite.sessionID,
+		Status:      models.OrderStatusDraft,
+		Promocode:   &promoCode,
+		TotalAmount: 3000,
+		Discount:    300,
+		Items: []models.OrderItem{
+			{Quantity: 2, UnitPrice: 1000},
+		},
+	}
+
+	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
+		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+			return fn(ctx)
+		}).Once()
+
+	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+		Return(order, nil).Once()
+
+	suite.orderRepo.EXPECT().Update(suite.ctx, mock.MatchedBy(func(o *models.Order) bool {
+		return o.ID == suite.orderID &&
+			o.Promocode == nil &&
+			o.TotalAmount == 2000 &&
+			o.Discount == 0
+	})).Return(nil).Once()
+
+	response, err := suite.orderService.RemovePromocode(suite.ctx, suite.userID, suite.sessionID, suite.orderID)
+
+	suite.NoError(err)
+	suite.NotNil(response)
+
+	suite.Nil(response.Promocode)
+	suite.Equal(int64(2000), response.TotalAmount)
+	suite.Equal(int64(0), response.Discount)
+	suite.Equal(int64(2000), response.FinalAmount)
+}
+
+func (suite *OrderServiceTestSuite) TestRemovePromocode_OrderNotFound() {
+	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
+		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+			return fn(ctx)
+		}).Once()
+
+	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+		Return(nil, repository.ErrRecordNotFound).Once()
+
+	response, err := suite.orderService.RemovePromocode(suite.ctx, suite.userID, suite.sessionID, suite.orderID)
+
+	suite.Nil(response)
+	suite.ErrorIs(err, apperror.ErrForbidden)
+	suite.ErrorContains(err, "orderService.RemovePromocode")
+}
+
+func (suite *OrderServiceTestSuite) TestRemovePromocode_InvalidOrderStatus() {
+	tests := []struct {
+		name   string
+		status models.OrderStatus
+	}{
+		{
+			name:   "status pending",
+			status: models.OrderStatusPending,
+		},
+		{
+			name:   "status paid",
+			status: models.OrderStatusPaid,
+		},
+		{
+			name:   "status canceled",
+			status: models.OrderStatusCanceled,
+		},
+		{
+			name:   "status completed",
+			status: models.OrderStatusCompleted,
+		},
+	}
+
+	for _, tt := range tests {
+		suite.Run(tt.name, func() {
+			promoCode := "WELCOME10"
+
+			order := &models.Order{
+				ID:        suite.orderID,
+				UserID:    &suite.userID,
+				SessionID: suite.sessionID,
+				Status:    tt.status,
+				Promocode: &promoCode,
+				Discount:  200,
+			}
+
+			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
+				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+					return fn(ctx)
+				}).Once()
+
+			suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+				Return(order, nil).Once()
+
+			response, err := suite.orderService.RemovePromocode(suite.ctx, suite.userID, suite.sessionID, suite.orderID)
+
+			suite.Nil(response)
+			suite.ErrorIs(err, apperror.ErrInvalidOrderStatus)
+			suite.ErrorContains(err, "orderService.RemovePromocode")
+		})
+	}
+}
+
 // ==================== Checkout Tests ====================
 
 func (suite *OrderServiceTestSuite) TestCheckout_Success() {
@@ -868,7 +1167,9 @@ func (suite *OrderServiceTestSuite) TestCheckout_Success() {
 		UserID:      &suite.userID,
 		SessionID:   suite.sessionID,
 		Status:      models.OrderStatusDraft,
-		TotalAmount: 12_000,
+		TotalAmount: 13_000,
+		Promocode:   new("WELCOME10"),
+		Discount:    1_300,
 		Items: []models.OrderItem{
 			{
 				ID:        suite.itemID,
@@ -909,13 +1210,18 @@ func (suite *OrderServiceTestSuite) TestCheckout_Success() {
 	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(order, nil).Once()
 
+	suite.promocodeService.EXPECT().Apply(suite.ctx, suite.orderID, suite.userID, "WELCOME10", int64(12_000)).
+		Return(1_200, nil).Once()
+
 	suite.inventoryService.EXPECT().ReserveItems(suite.ctx, mock.Anything).
 		Return(nil).Once()
 
 	suite.orderRepo.EXPECT().Update(suite.ctx, mock.AnythingOfType("*models.Order")).
 		Run(func(ctx context.Context, o *models.Order) {
 			suite.Equal(suite.userID, *o.UserID)
-			suite.Equal(order.TotalAmount, o.TotalAmount)
+			suite.Equal(int64(12_000), o.TotalAmount)
+			suite.Equal(new("WELCOME10"), o.Promocode)
+			suite.Equal(int64(1_200), o.Discount)
 			suite.Equal(models.OrderStatusPending, o.Status)
 			suite.Nil(o.PaymentID)
 			suite.Nil(o.ProviderName)
@@ -931,6 +1237,99 @@ func (suite *OrderServiceTestSuite) TestCheckout_Success() {
 	suite.NoError(err)
 	suite.NotNil(response)
 	suite.Equal(suite.orderID, response.ID)
+	suite.Equal(new("WELCOME10"), response.Promocode)
+	suite.Equal(int64(12_000), response.TotalAmount)
+	suite.Equal(int64(1_200), response.Discount)
+	suite.Equal(int64(10_800), response.FinalAmount)
+}
+
+func (suite *OrderServiceTestSuite) TestCheckout_UnavailablePromocode() {
+	orderTotalAmount := int64(2_000)
+	promoCode := "WELCOME10"
+	order := &models.Order{
+		ID:          suite.orderID,
+		UserID:      &suite.userID,
+		SessionID:   suite.sessionID,
+		Status:      models.OrderStatusDraft,
+		TotalAmount: 3_000,
+		Promocode:   &promoCode,
+		Discount:    300,
+		Items: []models.OrderItem{
+			{ProductID: suite.productID, Quantity: 2, UnitPrice: 1_000},
+		},
+	}
+	req := dto.OrderCheckoutRequest{AddressID: suite.addressID}
+	payload := tasks.CancelOrderPayload{OrderID: suite.orderID, UserID: suite.userID}
+
+	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
+		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+			return fn(ctx)
+		}).Once()
+
+	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
+		Return(&models.Address{ID: suite.addressID}, nil).Once()
+
+	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+		Return(order, nil).Once()
+
+	suite.promocodeService.EXPECT().Apply(suite.ctx, suite.orderID, suite.userID, promoCode, orderTotalAmount).
+		Return(0, apperror.ErrPromocodeUsageLimitExceeded).Once()
+
+	suite.inventoryService.EXPECT().ReserveItems(suite.ctx, mock.Anything).
+		Return(nil).Once()
+
+	suite.orderRepo.EXPECT().Update(suite.ctx, mock.MatchedBy(func(o *models.Order) bool {
+		return o.Status == models.OrderStatusPending && o.TotalAmount == orderTotalAmount &&
+			o.Promocode == nil && o.Discount == 0
+	})).Return(nil).Once()
+
+	suite.orderTask.EXPECT().EnqueueCancelOrder(suite.ctx, payload, suite.orderCancelDelay).
+		Return(nil).Once()
+
+	response, err := suite.orderService.Checkout(suite.ctx, suite.userID, suite.sessionID, suite.orderID, req)
+
+	suite.Require().NoError(err)
+	suite.Require().NotNil(response)
+	suite.Nil(response.Promocode)
+	suite.Equal(int64(0), response.Discount)
+	suite.Equal(orderTotalAmount, response.TotalAmount)
+	suite.Equal(orderTotalAmount, response.FinalAmount)
+}
+
+func (suite *OrderServiceTestSuite) TestCheckout_PromocodeApplyError() {
+	promoCode := "WELCOME10"
+	order := &models.Order{
+		ID:        suite.orderID,
+		UserID:    &suite.userID,
+		SessionID: suite.sessionID,
+		Status:    models.OrderStatusDraft,
+		Promocode: &promoCode,
+		Items: []models.OrderItem{
+			{ProductID: suite.productID, Quantity: 2, UnitPrice: 1_000},
+		},
+	}
+	req := dto.OrderCheckoutRequest{AddressID: suite.addressID}
+	dbError := errors.New("db error")
+
+	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
+		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+			return fn(ctx)
+		}).Once()
+
+	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
+		Return(&models.Address{ID: suite.addressID}, nil).Once()
+
+	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+		Return(order, nil).Once()
+
+	suite.promocodeService.EXPECT().Apply(suite.ctx, suite.orderID, suite.userID, promoCode, int64(2_000)).
+		Return(0, dbError).Once()
+
+	response, err := suite.orderService.Checkout(suite.ctx, suite.userID, suite.sessionID, suite.orderID, req)
+
+	suite.Nil(response)
+	suite.ErrorIs(err, dbError)
+	suite.ErrorContains(err, "orderService.Checkout")
 }
 
 func (suite *OrderServiceTestSuite) TestCheckout_LinkUser() {
@@ -1266,6 +1665,8 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_Success() {
 		SessionID:   suite.sessionID,
 		Status:      models.OrderStatusPending,
 		TotalAmount: 2500,
+		Promocode:   new("WELCOME10"),
+		Discount:    250,
 		Items: []models.OrderItem{
 			{ProductID: uuid.New(), Quantity: 5, UnitPrice: 1000},
 			{ProductID: uuid.New(), Quantity: 1, UnitPrice: 500},
@@ -1280,6 +1681,9 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_Success() {
 	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
 		Return(order, nil).Once()
 
+	suite.promocodeService.EXPECT().Rollback(suite.ctx, *order.Promocode, suite.orderID).
+		Return(nil).Once()
+
 	suite.inventoryService.EXPECT().ReleaseItems(suite.ctx, mock.Anything).
 		Return(nil).Once()
 
@@ -1290,6 +1694,8 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_Success() {
 
 	suite.NoError(err)
 	suite.Equal(models.OrderStatusCanceled, order.Status)
+	suite.Equal("WELCOME10", *order.Promocode)
+	suite.Equal(int64(250), order.Discount)
 }
 
 func (suite *OrderServiceTestSuite) TestCancelOrder_OrderNotFound() {
@@ -1304,6 +1710,33 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_OrderNotFound() {
 	err := suite.orderService.CancelOrder(suite.ctx, suite.userID, suite.orderID)
 
 	suite.ErrorIs(err, apperror.ErrOrderNotFound)
+	suite.ErrorContains(err, "orderService.CancelOrder")
+}
+
+func (suite *OrderServiceTestSuite) TestCancelOrder_PromocodeRollbackError() {
+	promoCode := "WELCOME10"
+	order := &models.Order{
+		ID:        suite.orderID,
+		UserID:    &suite.userID,
+		Status:    models.OrderStatusPending,
+		Promocode: &promoCode,
+	}
+	expectedErr := errors.New("rollback promocode error")
+
+	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
+		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+			return fn(ctx)
+		}).Once()
+
+	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
+		Return(order, nil).Once()
+
+	suite.promocodeService.EXPECT().Rollback(suite.ctx, promoCode, suite.orderID).
+		Return(expectedErr).Once()
+
+	err := suite.orderService.CancelOrder(suite.ctx, suite.userID, suite.orderID)
+
+	suite.ErrorIs(err, expectedErr)
 	suite.ErrorContains(err, "orderService.CancelOrder")
 }
 
@@ -1395,6 +1828,7 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_Forbidden() {
 // ==================== UpdateOrderStatus Tests ====================
 
 func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_Success() {
+	promoCode := "WELCOME10"
 	tests := []struct {
 		name     string
 		callback func()
@@ -1411,6 +1845,8 @@ func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_Success() {
 		{
 			name: "canceled",
 			callback: func() {
+				suite.promocodeService.EXPECT().Rollback(suite.ctx, promoCode, suite.orderID).
+					Return(nil).Once()
 				suite.inventoryService.EXPECT().ReleaseItems(suite.ctx, mock.Anything).
 					Return(nil).Once()
 			},
@@ -1421,8 +1857,9 @@ func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_Success() {
 	for _, tt := range tests {
 		suite.Run(tt.name, func() {
 			order := &models.Order{
-				ID:     suite.orderID,
-				Status: models.OrderStatusPending,
+				ID:        suite.orderID,
+				Status:    models.OrderStatusPending,
+				Promocode: &promoCode,
 			}
 
 			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).

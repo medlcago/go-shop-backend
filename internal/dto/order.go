@@ -37,6 +37,9 @@ type OrderResponse struct {
 	Status       string              `json:"status"`
 	Items        []OrderItemResponse `json:"items"`
 	TotalAmount  int64               `json:"total_amount"`
+	Discount     int64               `json:"discount"`
+	FinalAmount  int64               `json:"final_amount"`
+	Promocode    *string             `json:"promocode"`
 	CreatedAt    time.Time           `json:"created_at"`
 	UpdatedAt    time.Time           `json:"updated_at"`
 	PaymentID    *string             `json:"payment_id"`
@@ -53,4 +56,8 @@ type ListOrderRequest struct {
 	Limit  int    `query:"limit"`
 	Offset int    `query:"offset"`
 	Status string `query:"status" validate:"omitempty,oneof=draft pending paid canceled completed"`
+}
+
+type ApplyPromocodeRequest struct {
+	Code string `json:"code" validate:"required,min=1,max=64"`
 }

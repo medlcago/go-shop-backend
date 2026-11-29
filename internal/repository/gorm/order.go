@@ -8,6 +8,7 @@ import (
 	"go-shop-backend/pkg/database"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 type orderRepository struct {
@@ -35,21 +36,7 @@ func (o *orderRepository) Update(ctx context.Context, order *models.Order) error
 }
 
 func (o *orderRepository) GetByID(ctx context.Context, id uuid.UUID, preload bool) (*models.Order, error) {
-	db := o.db.GetDB(ctx)
-
-	if preload {
-		db = db.Scopes(
-			scopes.OrderWithRelations(),
-		)
-	}
-
-	var order models.Order
-	err := db.First(&order, id).Error
-	if err != nil {
-		return nil, repository.HandleError(err)
-	}
-
-	return &order, nil
+	return findOrder(o.db.GetDB(ctx).Where("id = ?", id), preload)
 }
 
 func (o *orderRepository) GetByOwner(
@@ -59,23 +46,17 @@ func (o *orderRepository) GetByOwner(
 	sessionID uuid.UUID,
 	preload bool,
 ) (*models.Order, error) {
-	db := o.db.GetDB(ctx)
+	db := o.db.GetDB(ctx).Where("id = ?", orderID).Scopes(scopes.OrderOwner(userID, sessionID))
+	return findOrder(db, preload)
+}
 
-	db = db.Where("id = ?", orderID).
-		Scopes(
-			scopes.OrderOwner(userID, sessionID),
-		)
-
+func findOrder(db *gorm.DB, preload bool) (*models.Order, error) {
 	if preload {
-		db = db.Scopes(
-			scopes.OrderWithRelations(),
-		)
+		db = db.Scopes(scopes.OrderWithRelations())
 	}
 
 	var order models.Order
-	err := db.First(&order).Error
-
-	if err != nil {
+	if err := db.First(&order).Error; err != nil {
 		return nil, repository.HandleError(err)
 	}
 
@@ -88,9 +69,7 @@ func (o *orderRepository) GetListByOwner(
 	sessionID uuid.UUID,
 	filter repository.ListOrderFilter,
 ) ([]*models.Order, int64, error) {
-	db := o.db.GetDB(ctx)
-
-	db = db.Scopes(
+	db := o.db.GetDB(ctx).Scopes(
 		scopes.OrderOwner(userID, sessionID),
 		scopes.OrderStatus(filter.Status),
 	)
@@ -105,12 +84,10 @@ func (o *orderRepository) GetListByOwner(
 	}
 
 	var orders []*models.Order
-	err := db.
-		Scopes(
-			scopes.OrderWithRelations(),
-			scopes.Paginate(filter.Limit, filter.Offset),
-		).
-		Find(&orders).Error
+	err := db.Scopes(
+		scopes.OrderWithRelations(),
+		scopes.Paginate(filter.Limit, filter.Offset),
+	).Find(&orders).Error
 
 	if err != nil {
 		return nil, 0, repository.HandleError(err)
@@ -125,25 +102,6 @@ func (o *orderRepository) GetByPayment(
 	paymentID string,
 	preload bool,
 ) (*models.Order, error) {
-	db := o.db.GetDB(ctx)
-
-	db = db.Where(
-		"provider_name = ? AND payment_id = ?",
-		providerName, paymentID,
-	)
-
-	if preload {
-		db = db.Scopes(
-			scopes.OrderWithRelations(),
-		)
-	}
-
-	var order models.Order
-	err := db.First(&order).Error
-
-	if err != nil {
-		return nil, repository.HandleError(err)
-	}
-
-	return &order, nil
+	db := o.db.GetDB(ctx).Where("provider_name = ? AND payment_id = ?", providerName, paymentID)
+	return findOrder(db, preload)
 }

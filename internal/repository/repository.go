@@ -101,3 +101,16 @@ type FavoriteRepository interface {
 	Exists(ctx context.Context, productID uuid.UUID, userID uuid.UUID) (bool, error)
 	Remove(ctx context.Context, productID uuid.UUID, userID uuid.UUID) error
 }
+
+type PromocodeRepository interface {
+	GetByCode(ctx context.Context, code string, filter GetPromocodeFilter) (*models.Promocode, error)
+	GetByCodeForUpdate(ctx context.Context, code string, filter GetPromocodeFilter) (*models.Promocode, error)
+	IncrementUsedCount(ctx context.Context, id uuid.UUID) error
+	DecrementUsedCount(ctx context.Context, id uuid.UUID) error
+}
+
+type UserPromocodeUsageRepository interface {
+	Create(ctx context.Context, userPromoUsage *models.UserPromocodeUsage) error
+	IsUsedByUser(ctx context.Context, userID uuid.UUID, promocodeID uuid.UUID) (bool, error)
+	DeleteByOrderAndPromocode(ctx context.Context, orderID uuid.UUID, promocodeID uuid.UUID) error
+}

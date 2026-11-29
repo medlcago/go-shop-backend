@@ -52,6 +52,8 @@ type OrderService interface {
 	AddItem(ctx context.Context, userID *uuid.UUID, sessionID uuid.UUID, orderID uuid.UUID, req dto.AddOrderItemRequest) (*dto.OrderResponse, error)
 	RemoveItem(ctx context.Context, userID *uuid.UUID, sessionID uuid.UUID, orderID uuid.UUID, itemID uuid.UUID) (*dto.OrderResponse, error)
 	Clear(ctx context.Context, userID *uuid.UUID, sessionID uuid.UUID, orderID uuid.UUID) (*dto.OrderResponse, error)
+	ApplyPromocode(ctx context.Context, userID uuid.UUID, sessionID uuid.UUID, orderID uuid.UUID, req dto.ApplyPromocodeRequest) (*dto.OrderResponse, error)
+	RemovePromocode(ctx context.Context, userID uuid.UUID, sessionID uuid.UUID, orderID uuid.UUID) (*dto.OrderResponse, error)
 	Checkout(ctx context.Context, userID uuid.UUID, sessionID uuid.UUID, orderID uuid.UUID, req dto.OrderCheckoutRequest) (*dto.OrderResponse, error)
 	UpdateOrderStatus(ctx context.Context, orderID uuid.UUID, status models.OrderStatus) error
 	CancelOrder(ctx context.Context, userID uuid.UUID, orderID uuid.UUID) error

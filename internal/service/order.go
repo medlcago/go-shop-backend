@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"go-shop-backend/internal/dto"
 	"go-shop-backend/internal/models"
+	"go-shop-backend/internal/promocode"
 	"go-shop-backend/internal/repository"
 	"go-shop-backend/internal/tasks"
 	"go-shop-backend/internal/upload"
@@ -29,6 +30,7 @@ type orderService struct {
 	orderCancelDelay time.Duration
 	publicURLBuilder upload.PublicURLBuilder
 	inventoryService InventoryService
+	promocodeService promocode.Service
 }
 
 func NewOrderService(
@@ -40,6 +42,7 @@ func NewOrderService(
 	orderCancelDelay time.Duration,
 	publicURLBuilder upload.PublicURLBuilder,
 	inventoryService InventoryService,
+	promocodeService promocode.Service,
 ) *orderService {
 	return &orderService{
 		orderRepo:        orderRepo,
@@ -50,6 +53,7 @@ func NewOrderService(
 		orderCancelDelay: orderCancelDelay,
 		publicURLBuilder: publicURLBuilder,
 		inventoryService: inventoryService,
+		promocodeService: promocodeService,
 	}
 }
 
@@ -166,7 +170,7 @@ func (o *orderService) AddItem(
 			return nil, err
 		}
 
-		return o.recalculateOrder(ctx, orderID)
+		return o.recalculateOrder(ctx, orderID, userID)
 	})
 
 	if err != nil {
@@ -207,7 +211,7 @@ func (o *orderService) RemoveItem(
 			return nil, err
 		}
 
-		return o.recalculateOrder(ctx, orderID)
+		return o.recalculateOrder(ctx, orderID, userID)
 	})
 
 	if err != nil {
@@ -244,7 +248,7 @@ func (o *orderService) Clear(
 			return nil, err
 		}
 
-		return o.recalculateOrder(ctx, orderID)
+		return o.recalculateOrder(ctx, orderID, userID)
 	})
 
 	if err != nil {
@@ -257,6 +261,88 @@ func (o *orderService) Clear(
 	}
 
 	return response, nil
+}
+
+func (o *orderService) ApplyPromocode(
+	ctx context.Context,
+	userID uuid.UUID,
+	sessionID uuid.UUID,
+	orderID uuid.UUID,
+	req dto.ApplyPromocodeRequest,
+) (*dto.OrderResponse, error) {
+	const op = "orderService.ApplyPromocode"
+
+	response, err := o.setPromocode(ctx, userID, sessionID, orderID, &req.Code)
+	if err != nil {
+		return nil, apperror.Wrap(op, err)
+	}
+
+	return response, nil
+}
+
+func (o *orderService) RemovePromocode(
+	ctx context.Context,
+	userID uuid.UUID,
+	sessionID uuid.UUID,
+	orderID uuid.UUID,
+) (*dto.OrderResponse, error) {
+	const op = "orderService.RemovePromocode"
+
+	response, err := o.setPromocode(ctx, userID, sessionID, orderID, nil)
+	if err != nil {
+		return nil, apperror.Wrap(op, err)
+	}
+
+	return response, nil
+}
+
+func (o *orderService) setPromocode(
+	ctx context.Context,
+	userID uuid.UUID,
+	sessionID uuid.UUID,
+	orderID uuid.UUID,
+	code *string,
+) (*dto.OrderResponse, error) {
+	const op = "orderService.setPromocode"
+
+	order, err := database.Transaction(ctx, o.txManager, func(ctx context.Context) (*models.Order, error) {
+		order, err := o.getOrderByOwner(ctx, orderID, &userID, sessionID, true)
+		if err != nil {
+			return nil, err
+		}
+
+		if !order.IsGuestOrder() && !order.IsOwnedBy(userID) {
+			return nil, apperror.ErrForbidden
+		}
+
+		if order.Status != models.OrderStatusDraft {
+			return nil, apperror.ErrInvalidOrderStatus
+		}
+
+		order.Recalculate()
+		if code == nil {
+			order.Promocode, order.Discount = nil, 0
+		} else {
+			promo, discount, err := o.promocodeService.ValidateAndCalculate(ctx, userID, *code, order.TotalAmount)
+			if err != nil {
+				return nil, err
+			}
+
+			order.Promocode, order.Discount = &promo.Code, discount
+		}
+
+		if err := o.orderRepo.Update(ctx, order); err != nil {
+			return nil, err
+		}
+
+		return order, nil
+	})
+
+	if err != nil {
+		return nil, apperror.Wrap(op, err)
+	}
+
+	return o.mapOrder(order)
 }
 
 func (o *orderService) Checkout(
@@ -293,6 +379,19 @@ func (o *orderService) Checkout(
 
 		if err := order.Checkout(); err != nil {
 			return nil, err
+		}
+
+		order.Discount = 0
+		if order.Promocode != nil {
+			discount, err := o.promocodeService.Apply(ctx, order.ID, userID, *order.Promocode, order.TotalAmount)
+			switch {
+			case promocode.IsUnavailable(err):
+				order.Promocode = nil
+			case err != nil:
+				return nil, err
+			default:
+				order.Discount = discount
+			}
 		}
 
 		if err := o.inventoryService.ReserveItems(ctx, o.mapOrderItemsToInventoryItems(order.Items)); err != nil {
@@ -344,17 +443,11 @@ func (o *orderService) UpdateOrderStatus(ctx context.Context, orderID uuid.UUID,
 
 		switch status {
 		case models.OrderStatusPaid:
-			if err := order.Pay(); err != nil {
-				return err
-			}
-			if err := o.inventoryService.DeductItems(ctx, o.mapOrderItemsToInventoryItems(order.Items)); err != nil {
+			if err := o.payOrder(ctx, order); err != nil {
 				return err
 			}
 		case models.OrderStatusCanceled:
-			if err := order.Cancel(); err != nil {
-				return err
-			}
-			if err := o.inventoryService.ReleaseItems(ctx, o.mapOrderItemsToInventoryItems(order.Items)); err != nil {
+			if err := o.cancelOrder(ctx, order); err != nil {
 				return err
 			}
 		default:
@@ -384,11 +477,7 @@ func (o *orderService) CancelOrder(ctx context.Context, userID uuid.UUID, orderI
 			return apperror.ErrForbidden
 		}
 
-		if err := order.Cancel(); err != nil {
-			return err
-		}
-
-		if err := o.inventoryService.ReleaseItems(ctx, o.mapOrderItemsToInventoryItems(order.Items)); err != nil {
+		if err := o.cancelOrder(ctx, order); err != nil {
 			return err
 		}
 
@@ -402,10 +491,41 @@ func (o *orderService) CancelOrder(ctx context.Context, userID uuid.UUID, orderI
 	return nil
 }
 
-func (o *orderService) recalculateOrder(
-	ctx context.Context,
-	orderID uuid.UUID,
-) (*models.Order, error) {
+func (o *orderService) payOrder(ctx context.Context, order *models.Order) error {
+	const op = "orderService.payOrder"
+
+	if err := order.Pay(); err != nil {
+		return apperror.Wrap(op, err)
+	}
+
+	if err := o.inventoryService.DeductItems(ctx, o.mapOrderItemsToInventoryItems(order.Items)); err != nil {
+		return apperror.Wrap(op, err)
+	}
+
+	return nil
+}
+
+func (o *orderService) cancelOrder(ctx context.Context, order *models.Order) error {
+	const op = "orderService.cancelOrder"
+
+	if err := order.Cancel(); err != nil {
+		return apperror.Wrap(op, err)
+	}
+
+	if order.Promocode != nil {
+		if err := o.promocodeService.Rollback(ctx, *order.Promocode, order.ID); err != nil {
+			return apperror.Wrap(op, err)
+		}
+	}
+
+	if err := o.inventoryService.ReleaseItems(ctx, o.mapOrderItemsToInventoryItems(order.Items)); err != nil {
+		return apperror.Wrap(op, err)
+	}
+
+	return nil
+}
+
+func (o *orderService) recalculateOrder(ctx context.Context, orderID uuid.UUID, userID *uuid.UUID) (*models.Order, error) {
 	const op = "orderService.recalculateOrder"
 
 	order, err := o.getOrderByID(ctx, orderID, true)
@@ -414,6 +534,25 @@ func (o *orderService) recalculateOrder(
 	}
 
 	order.Recalculate()
+	order.Discount = 0
+	if order.Promocode != nil {
+		if order.UserID != nil {
+			userID = order.UserID
+		}
+		if userID == nil || !order.HasItems() {
+			order.Promocode = nil
+		} else {
+			_, discount, err := o.promocodeService.ValidateAndCalculate(ctx, *userID, *order.Promocode, order.TotalAmount)
+			switch {
+			case promocode.IsUnavailable(err):
+				order.Promocode = nil
+			case err != nil:
+				return nil, apperror.Wrap(op, err)
+			default:
+				order.Discount = discount
+			}
+		}
+	}
 
 	if err := o.orderRepo.Update(ctx, order); err != nil {
 		return nil, apperror.Wrap(op, err)

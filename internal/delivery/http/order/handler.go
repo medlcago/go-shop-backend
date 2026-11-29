@@ -284,3 +284,72 @@ func (h *Handler) CancelOrder(ctx fiber.Ctx) error {
 
 	return response.JSON(ctx, fiber.StatusOK, "OK")
 }
+
+// ApplyPromocode godoc
+//
+//	@Summary	Apply or replace a promocode on a draft order
+//	@Tags		Orders
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Param		id				path	string	true	"Order ID"		Format(uuid)
+//	@Param		X-Session-ID	header	string	true	"Session ID"	Format(uuid)
+//	@Accept		json
+//	@Param		request	body		dto.ApplyPromocodeRequest	true	"Promocode"
+//	@Success	200		{object}	response.Response[dto.OrderResponse]
+//	@Failure	400		{object}	response.Response[any]
+//	@Failure	401		{object}	response.Response[any]
+//	@Failure	403		{object}	response.Response[any]
+//	@Failure	409		{object}	response.Response[any]
+//	@Failure	500		{object}	response.Response[any]
+//	@Router		/orders/{id}/promocode [post]
+func (h *Handler) ApplyPromocode(ctx fiber.Ctx) error {
+	userCtx := middleware.GetUserContext(ctx)
+	if userCtx.UserID == nil || userCtx.SessionID == nil {
+		return apperror.ErrInvalidCredentials
+	}
+
+	orderID := uuid.MustParse(ctx.Params("id"))
+
+	var req dto.ApplyPromocodeRequest
+	if err := ctx.Bind().JSON(&req); err != nil {
+		return err
+	}
+
+	resp, err := h.orderService.ApplyPromocode(ctx.Context(), *userCtx.UserID, *userCtx.SessionID, orderID, req)
+	if err != nil {
+		return err
+	}
+
+	return response.JSON(ctx, fiber.StatusOK, resp)
+}
+
+// RemovePromocode godoc
+//
+//	@Summary	Remove a promocode from a draft order
+//	@Tags		Orders
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Param		id				path		string	true	"Order ID"		Format(uuid)
+//	@Param		X-Session-ID	header		string	true	"Session ID"	Format(uuid)
+//	@Success	200				{object}	response.Response[dto.OrderResponse]
+//	@Failure	400				{object}	response.Response[any]
+//	@Failure	401				{object}	response.Response[any]
+//	@Failure	403				{object}	response.Response[any]
+//	@Failure	409				{object}	response.Response[any]
+//	@Failure	500				{object}	response.Response[any]
+//	@Router		/orders/{id}/promocode [delete]
+func (h *Handler) RemovePromocode(ctx fiber.Ctx) error {
+	userCtx := middleware.GetUserContext(ctx)
+	if userCtx.UserID == nil || userCtx.SessionID == nil {
+		return apperror.ErrInvalidCredentials
+	}
+
+	orderID := uuid.MustParse(ctx.Params("id"))
+
+	order, err := h.orderService.RemovePromocode(ctx.Context(), *userCtx.UserID, *userCtx.SessionID, orderID)
+	if err != nil {
+		return err
+	}
+
+	return response.JSON(ctx, fiber.StatusOK, order)
+}

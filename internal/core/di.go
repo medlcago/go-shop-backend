@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"go-shop-backend/config"
 	"go-shop-backend/internal/metrics"
+	"go-shop-backend/internal/promocode"
 	"go-shop-backend/internal/repository"
 	gormRepo "go-shop-backend/internal/repository/gorm"
 	"go-shop-backend/internal/service"
@@ -73,18 +74,20 @@ type Container struct {
 	passkeyManager       Lazy[passkey.Manager]
 
 	// repositories
-	userRepository              Lazy[repository.UserRepository]
-	productRepository           Lazy[repository.ProductRepository]
-	categoryRepository          Lazy[repository.CategoryRepository]
-	uploadRepository            Lazy[repository.UploadRepository]
-	orderRepository             Lazy[repository.OrderRepository]
-	orderItemRepository         Lazy[repository.OrderItemRepository]
-	wishlistRepository          Lazy[repository.WishlistRepository]
-	wishlistItemRepository      Lazy[repository.WishlistItemRepository]
-	addressRepository           Lazy[repository.AddressRepository]
-	userPaymentMethodRepository Lazy[repository.UserPaymentMethodRepository]
-	passkeyRepository           Lazy[repository.PasskeyRepository]
-	favoriteRepository          Lazy[repository.FavoriteRepository]
+	userRepository               Lazy[repository.UserRepository]
+	productRepository            Lazy[repository.ProductRepository]
+	categoryRepository           Lazy[repository.CategoryRepository]
+	uploadRepository             Lazy[repository.UploadRepository]
+	orderRepository              Lazy[repository.OrderRepository]
+	orderItemRepository          Lazy[repository.OrderItemRepository]
+	wishlistRepository           Lazy[repository.WishlistRepository]
+	wishlistItemRepository       Lazy[repository.WishlistItemRepository]
+	addressRepository            Lazy[repository.AddressRepository]
+	userPaymentMethodRepository  Lazy[repository.UserPaymentMethodRepository]
+	passkeyRepository            Lazy[repository.PasskeyRepository]
+	favoriteRepository           Lazy[repository.FavoriteRepository]
+	promocodeRepository          Lazy[repository.PromocodeRepository]
+	userPromocodeUsageRepository Lazy[repository.UserPromocodeUsageRepository]
 
 	// services
 	userService         Lazy[service.UserService]
@@ -94,6 +97,7 @@ type Container struct {
 	wishlistService     Lazy[service.WishlistService]
 	notificationService Lazy[service.NotificationService]
 	inventoryService    Lazy[service.InventoryService]
+	promocodeService    Lazy[promocode.Service]
 	paymentService      Lazy[service.PaymentService]
 	addressService      Lazy[service.AddressService]
 	favoriteService     Lazy[service.FavoriteService]
@@ -408,6 +412,18 @@ func (c *Container) FavoriteRepo() repository.FavoriteRepository {
 	})
 }
 
+func (c *Container) PromocodeRepo() repository.PromocodeRepository {
+	return c.promocodeRepository.Get(func() repository.PromocodeRepository {
+		return gormRepo.NewPromoCodeRepository(c.DB())
+	})
+}
+
+func (c *Container) UserPromocodeUsageRepo() repository.UserPromocodeUsageRepository {
+	return c.userPromocodeUsageRepository.Get(func() repository.UserPromocodeUsageRepository {
+		return gormRepo.NewUserPromocodeUsageRepository(c.DB())
+	})
+}
+
 func (c *Container) UserService() service.UserService {
 	return c.userService.Get(func() service.UserService {
 		userService := service.NewUserService(
@@ -452,6 +468,16 @@ func (c *Container) InventoryService() service.InventoryService {
 	})
 }
 
+func (c *Container) PromocodeService() promocode.Service {
+	return c.promocodeService.Get(func() promocode.Service {
+		return promocode.NewService(
+			c.PromocodeRepo(),
+			c.UserPromocodeUsageRepo(),
+			c.TxManager(),
+		)
+	})
+}
+
 func (c *Container) OrderService() service.OrderService {
 	return c.orderService.Get(func() service.OrderService {
 		return service.NewOrderService(
@@ -463,6 +489,7 @@ func (c *Container) OrderService() service.OrderService {
 			c.Config().OrderCancelDelay,
 			c.UploadManager(),
 			c.InventoryService(),
+			c.PromocodeService(),
 		)
 	})
 }

@@ -61,6 +61,9 @@ type Order struct {
 
 	Status OrderStatus `gorm:"type:order_status;not null;index:idx_orders_status;index:idx_orders_status_expires_at;default:'draft'"`
 
+	Promocode *string `gorm:"size:64"`
+	Discount  int64   `gorm:"default:0;check:discount >= 0"`
+
 	TotalAmount int64 `gorm:"not null;check:total_amount >= 0;default:0"`
 
 	PaymentID    *string    `gorm:"type:varchar(255);index:idx_orders_provider_payment_unique"`
@@ -75,6 +78,10 @@ type Order struct {
 	CompletedAt *time.Time `gorm:"type:timestamptz"`
 
 	Items []OrderItem `gorm:"foreignKey:OrderID;constraint:OnDelete:RESTRICT;"`
+}
+
+func (o *Order) FinalAmount() int64 {
+	return o.TotalAmount - o.Discount
 }
 
 func (o *Order) IsOwnedBy(userID uuid.UUID) bool {
