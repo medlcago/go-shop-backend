@@ -90,8 +90,11 @@ func (o *orderService) GetOrder(
 ) (*dto.OrderResponse, error) {
 	const op = "orderService.GetOrder"
 
-	order, err := o.getOrderByOwner(ctx, orderID, userID, sessionID, true)
-	if err != nil {
+	order, err := o.orderRepo.GetByOwner(ctx, orderID, userID, sessionID, true)
+	switch {
+	case repository.IsRecordNotFound(err):
+		return nil, apperror.Wrap(op, apperror.ErrForbidden)
+	case err != nil:
 		return nil, apperror.Wrap(op, err)
 	}
 
@@ -144,7 +147,7 @@ func (o *orderService) AddItem(
 	}
 
 	order, err := database.Transaction(ctx, o.txManager, func(ctx context.Context) (*models.Order, error) {
-		order, err := o.getOrderByOwner(ctx, orderID, userID, sessionID, false)
+		order, err := o.getOrderByOwnerForUpdate(ctx, orderID, userID, sessionID, false)
 		if err != nil {
 			return nil, err
 		}
@@ -195,7 +198,7 @@ func (o *orderService) RemoveItem(
 	const op = "orderService.RemoveItem"
 
 	order, err := database.Transaction(ctx, o.txManager, func(ctx context.Context) (*models.Order, error) {
-		order, err := o.getOrderByOwner(ctx, orderID, userID, sessionID, false)
+		order, err := o.getOrderByOwnerForUpdate(ctx, orderID, userID, sessionID, false)
 		if err != nil {
 			return nil, err
 		}
@@ -235,7 +238,7 @@ func (o *orderService) Clear(
 	const op = "orderService.Clear"
 
 	order, err := database.Transaction(ctx, o.txManager, func(ctx context.Context) (*models.Order, error) {
-		order, err := o.getOrderByOwner(ctx, orderID, userID, sessionID, false)
+		order, err := o.getOrderByOwnerForUpdate(ctx, orderID, userID, sessionID, false)
 		if err != nil {
 			return nil, err
 		}
@@ -306,7 +309,7 @@ func (o *orderService) setPromocode(
 	const op = "orderService.setPromocode"
 
 	order, err := database.Transaction(ctx, o.txManager, func(ctx context.Context) (*models.Order, error) {
-		order, err := o.getOrderByOwner(ctx, orderID, &userID, sessionID, true)
+		order, err := o.getOrderByOwnerForUpdate(ctx, orderID, &userID, sessionID, true)
 		if err != nil {
 			return nil, err
 		}
@@ -363,7 +366,7 @@ func (o *orderService) Checkout(
 			return nil, err
 		}
 
-		order, err := o.getOrderByOwner(ctx, orderID, &userID, sessionID, true)
+		order, err := o.getOrderByOwnerForUpdate(ctx, orderID, &userID, sessionID, true)
 		if err != nil {
 			return nil, err
 		}
@@ -436,9 +439,13 @@ func (o *orderService) UpdateOrderStatus(ctx context.Context, orderID uuid.UUID,
 			return apperror.ErrInvalidOrderStatus
 		}
 
-		order, err := o.getOrderByID(ctx, orderID, true)
+		order, err := o.getOrderByIDForUpdate(ctx, orderID)
 		if err != nil {
 			return err
+		}
+
+		if order.Status == status {
+			return nil
 		}
 
 		switch status {
@@ -468,13 +475,17 @@ func (o *orderService) CancelOrder(ctx context.Context, userID uuid.UUID, orderI
 	const op = "orderService.CancelOrder"
 
 	err := o.txManager.Wrap(ctx, func(ctx context.Context) error {
-		order, err := o.getOrderByID(ctx, orderID, true)
+		order, err := o.getOrderByIDForUpdate(ctx, orderID)
 		if err != nil {
 			return err
 		}
 
 		if !order.IsOwnedBy(userID) {
 			return apperror.ErrForbidden
+		}
+
+		if order.Status == models.OrderStatusCanceled {
+			return nil
 		}
 
 		if err := o.cancelOrder(ctx, order); err != nil {
@@ -528,8 +539,12 @@ func (o *orderService) cancelOrder(ctx context.Context, order *models.Order) err
 func (o *orderService) recalculateOrder(ctx context.Context, orderID uuid.UUID, userID *uuid.UUID) (*models.Order, error) {
 	const op = "orderService.recalculateOrder"
 
-	order, err := o.getOrderByID(ctx, orderID, true)
-	if err != nil {
+	// The caller already holds the order lock. Reload after changing its items.
+	order, err := o.orderRepo.GetByID(ctx, orderID, true)
+	switch {
+	case repository.IsRecordNotFound(err):
+		return nil, apperror.Wrap(op, apperror.ErrOrderNotFound)
+	case err != nil:
 		return nil, apperror.Wrap(op, err)
 	}
 
@@ -561,16 +576,16 @@ func (o *orderService) recalculateOrder(ctx context.Context, orderID uuid.UUID, 
 	return order, nil
 }
 
-func (o *orderService) getOrderByOwner(
+func (o *orderService) getOrderByOwnerForUpdate(
 	ctx context.Context,
 	orderID uuid.UUID,
 	userID *uuid.UUID,
 	sessionID uuid.UUID,
 	preload bool,
 ) (*models.Order, error) {
-	const op = "orderService.getOrderByOwner"
+	const op = "orderService.getOrderByOwnerForUpdate"
 
-	order, err := o.orderRepo.GetByOwner(ctx, orderID, userID, sessionID, preload)
+	order, err := o.orderRepo.GetByOwnerForUpdate(ctx, orderID, userID, sessionID, preload)
 	switch {
 	case repository.IsRecordNotFound(err):
 		return nil, apperror.Wrap(op, apperror.ErrForbidden)
@@ -581,14 +596,13 @@ func (o *orderService) getOrderByOwner(
 	}
 }
 
-func (o *orderService) getOrderByID(
+func (o *orderService) getOrderByIDForUpdate(
 	ctx context.Context,
 	orderID uuid.UUID,
-	preload bool,
 ) (*models.Order, error) {
-	const op = "orderService.getOrderByID"
+	const op = "orderService.getOrderByIDForUpdate"
 
-	order, err := o.orderRepo.GetByID(ctx, orderID, preload)
+	order, err := o.orderRepo.GetByIDForUpdate(ctx, orderID, true)
 	switch {
 	case repository.IsRecordNotFound(err):
 		return nil, apperror.Wrap(op, apperror.ErrOrderNotFound)

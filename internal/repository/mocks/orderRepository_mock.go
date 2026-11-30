@@ -49,6 +49,84 @@ func (_m *MockOrderRepository) EXPECT() *MockOrderRepository_Expecter {
 	return &MockOrderRepository_Expecter{mock: &_m.Mock}
 }
 
+// AttachPayment provides a mock function for the type MockOrderRepository
+func (_mock *MockOrderRepository) AttachPayment(ctx context.Context, orderID uuid.UUID, providerName string, paymentID string) (bool, error) {
+	ret := _mock.Called(ctx, orderID, providerName, paymentID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for AttachPayment")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, string, string) (bool, error)); ok {
+		return returnFunc(ctx, orderID, providerName, paymentID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, string, string) bool); ok {
+		r0 = returnFunc(ctx, orderID, providerName, paymentID)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, string, string) error); ok {
+		r1 = returnFunc(ctx, orderID, providerName, paymentID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderRepository_AttachPayment_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AttachPayment'
+type MockOrderRepository_AttachPayment_Call struct {
+	*mock.Call
+}
+
+// AttachPayment is a helper method to define mock.On call
+//   - ctx context.Context
+//   - orderID uuid.UUID
+//   - providerName string
+//   - paymentID string
+func (_e *MockOrderRepository_Expecter) AttachPayment(ctx any, orderID any, providerName any, paymentID any) *MockOrderRepository_AttachPayment_Call {
+	return &MockOrderRepository_AttachPayment_Call{Call: _e.mock.On("AttachPayment", ctx, orderID, providerName, paymentID)}
+}
+
+func (_c *MockOrderRepository_AttachPayment_Call) Run(run func(ctx context.Context, orderID uuid.UUID, providerName string, paymentID string)) *MockOrderRepository_AttachPayment_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderRepository_AttachPayment_Call) Return(b bool, err error) *MockOrderRepository_AttachPayment_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *MockOrderRepository_AttachPayment_Call) RunAndReturn(run func(ctx context.Context, orderID uuid.UUID, providerName string, paymentID string) (bool, error)) *MockOrderRepository_AttachPayment_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Create provides a mock function for the type MockOrderRepository
 func (_mock *MockOrderRepository) Create(ctx context.Context, order *models.Order) error {
 	ret := _mock.Called(ctx, order)
@@ -180,6 +258,80 @@ func (_c *MockOrderRepository_GetByID_Call) RunAndReturn(run func(ctx context.Co
 	return _c
 }
 
+// GetByIDForUpdate provides a mock function for the type MockOrderRepository
+func (_mock *MockOrderRepository) GetByIDForUpdate(ctx context.Context, id uuid.UUID, preload bool) (*models.Order, error) {
+	ret := _mock.Called(ctx, id, preload)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetByIDForUpdate")
+	}
+
+	var r0 *models.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, bool) (*models.Order, error)); ok {
+		return returnFunc(ctx, id, preload)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, bool) *models.Order); ok {
+		r0 = returnFunc(ctx, id, preload)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.Order)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, bool) error); ok {
+		r1 = returnFunc(ctx, id, preload)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderRepository_GetByIDForUpdate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetByIDForUpdate'
+type MockOrderRepository_GetByIDForUpdate_Call struct {
+	*mock.Call
+}
+
+// GetByIDForUpdate is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id uuid.UUID
+//   - preload bool
+func (_e *MockOrderRepository_Expecter) GetByIDForUpdate(ctx any, id any, preload any) *MockOrderRepository_GetByIDForUpdate_Call {
+	return &MockOrderRepository_GetByIDForUpdate_Call{Call: _e.mock.On("GetByIDForUpdate", ctx, id, preload)}
+}
+
+func (_c *MockOrderRepository_GetByIDForUpdate_Call) Run(run func(ctx context.Context, id uuid.UUID, preload bool)) *MockOrderRepository_GetByIDForUpdate_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		var arg2 bool
+		if args[2] != nil {
+			arg2 = args[2].(bool)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderRepository_GetByIDForUpdate_Call) Return(order *models.Order, err error) *MockOrderRepository_GetByIDForUpdate_Call {
+	_c.Call.Return(order, err)
+	return _c
+}
+
+func (_c *MockOrderRepository_GetByIDForUpdate_Call) RunAndReturn(run func(ctx context.Context, id uuid.UUID, preload bool) (*models.Order, error)) *MockOrderRepository_GetByIDForUpdate_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetByOwner provides a mock function for the type MockOrderRepository
 func (_mock *MockOrderRepository) GetByOwner(ctx context.Context, orderID uuid.UUID, userID *uuid.UUID, sessionID uuid.UUID, preload bool) (*models.Order, error) {
 	ret := _mock.Called(ctx, orderID, userID, sessionID, preload)
@@ -262,6 +414,92 @@ func (_c *MockOrderRepository_GetByOwner_Call) Return(order *models.Order, err e
 }
 
 func (_c *MockOrderRepository_GetByOwner_Call) RunAndReturn(run func(ctx context.Context, orderID uuid.UUID, userID *uuid.UUID, sessionID uuid.UUID, preload bool) (*models.Order, error)) *MockOrderRepository_GetByOwner_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetByOwnerForUpdate provides a mock function for the type MockOrderRepository
+func (_mock *MockOrderRepository) GetByOwnerForUpdate(ctx context.Context, orderID uuid.UUID, userID *uuid.UUID, sessionID uuid.UUID, preload bool) (*models.Order, error) {
+	ret := _mock.Called(ctx, orderID, userID, sessionID, preload)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetByOwnerForUpdate")
+	}
+
+	var r0 *models.Order
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, *uuid.UUID, uuid.UUID, bool) (*models.Order, error)); ok {
+		return returnFunc(ctx, orderID, userID, sessionID, preload)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, *uuid.UUID, uuid.UUID, bool) *models.Order); ok {
+		r0 = returnFunc(ctx, orderID, userID, sessionID, preload)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.Order)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, *uuid.UUID, uuid.UUID, bool) error); ok {
+		r1 = returnFunc(ctx, orderID, userID, sessionID, preload)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderRepository_GetByOwnerForUpdate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetByOwnerForUpdate'
+type MockOrderRepository_GetByOwnerForUpdate_Call struct {
+	*mock.Call
+}
+
+// GetByOwnerForUpdate is a helper method to define mock.On call
+//   - ctx context.Context
+//   - orderID uuid.UUID
+//   - userID *uuid.UUID
+//   - sessionID uuid.UUID
+//   - preload bool
+func (_e *MockOrderRepository_Expecter) GetByOwnerForUpdate(ctx any, orderID any, userID any, sessionID any, preload any) *MockOrderRepository_GetByOwnerForUpdate_Call {
+	return &MockOrderRepository_GetByOwnerForUpdate_Call{Call: _e.mock.On("GetByOwnerForUpdate", ctx, orderID, userID, sessionID, preload)}
+}
+
+func (_c *MockOrderRepository_GetByOwnerForUpdate_Call) Run(run func(ctx context.Context, orderID uuid.UUID, userID *uuid.UUID, sessionID uuid.UUID, preload bool)) *MockOrderRepository_GetByOwnerForUpdate_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		var arg2 *uuid.UUID
+		if args[2] != nil {
+			arg2 = args[2].(*uuid.UUID)
+		}
+		var arg3 uuid.UUID
+		if args[3] != nil {
+			arg3 = args[3].(uuid.UUID)
+		}
+		var arg4 bool
+		if args[4] != nil {
+			arg4 = args[4].(bool)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderRepository_GetByOwnerForUpdate_Call) Return(order *models.Order, err error) *MockOrderRepository_GetByOwnerForUpdate_Call {
+	_c.Call.Return(order, err)
+	return _c
+}
+
+func (_c *MockOrderRepository_GetByOwnerForUpdate_Call) RunAndReturn(run func(ctx context.Context, orderID uuid.UUID, userID *uuid.UUID, sessionID uuid.UUID, preload bool) (*models.Order, error)) *MockOrderRepository_GetByOwnerForUpdate_Call {
 	_c.Call.Return(run)
 	return _c
 }

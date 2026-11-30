@@ -48,6 +48,84 @@ func (_m *MockOrderQuery) EXPECT() *MockOrderQuery_Expecter {
 	return &MockOrderQuery_Expecter{mock: &_m.Mock}
 }
 
+// AttachPayment provides a mock function for the type MockOrderQuery
+func (_mock *MockOrderQuery) AttachPayment(ctx context.Context, orderID uuid.UUID, providerName string, paymentID string) (bool, error) {
+	ret := _mock.Called(ctx, orderID, providerName, paymentID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for AttachPayment")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, string, string) (bool, error)); ok {
+		return returnFunc(ctx, orderID, providerName, paymentID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, string, string) bool); ok {
+		r0 = returnFunc(ctx, orderID, providerName, paymentID)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, string, string) error); ok {
+		r1 = returnFunc(ctx, orderID, providerName, paymentID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOrderQuery_AttachPayment_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AttachPayment'
+type MockOrderQuery_AttachPayment_Call struct {
+	*mock.Call
+}
+
+// AttachPayment is a helper method to define mock.On call
+//   - ctx context.Context
+//   - orderID uuid.UUID
+//   - providerName string
+//   - paymentID string
+func (_e *MockOrderQuery_Expecter) AttachPayment(ctx any, orderID any, providerName any, paymentID any) *MockOrderQuery_AttachPayment_Call {
+	return &MockOrderQuery_AttachPayment_Call{Call: _e.mock.On("AttachPayment", ctx, orderID, providerName, paymentID)}
+}
+
+func (_c *MockOrderQuery_AttachPayment_Call) Run(run func(ctx context.Context, orderID uuid.UUID, providerName string, paymentID string)) *MockOrderQuery_AttachPayment_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOrderQuery_AttachPayment_Call) Return(b bool, err error) *MockOrderQuery_AttachPayment_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *MockOrderQuery_AttachPayment_Call) RunAndReturn(run func(ctx context.Context, orderID uuid.UUID, providerName string, paymentID string) (bool, error)) *MockOrderQuery_AttachPayment_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetByID provides a mock function for the type MockOrderQuery
 func (_mock *MockOrderQuery) GetByID(ctx context.Context, id uuid.UUID, preload bool) (*models.Order, error) {
 	ret := _mock.Called(ctx, id, preload)
@@ -198,63 +276,6 @@ func (_c *MockOrderQuery_GetByPayment_Call) Return(order *models.Order, err erro
 }
 
 func (_c *MockOrderQuery_GetByPayment_Call) RunAndReturn(run func(ctx context.Context, providerName string, paymentID string, preload bool) (*models.Order, error)) *MockOrderQuery_GetByPayment_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// Update provides a mock function for the type MockOrderQuery
-func (_mock *MockOrderQuery) Update(ctx context.Context, order *models.Order) error {
-	ret := _mock.Called(ctx, order)
-
-	if len(ret) == 0 {
-		panic("no return value specified for Update")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.Order) error); ok {
-		r0 = returnFunc(ctx, order)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockOrderQuery_Update_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Update'
-type MockOrderQuery_Update_Call struct {
-	*mock.Call
-}
-
-// Update is a helper method to define mock.On call
-//   - ctx context.Context
-//   - order *models.Order
-func (_e *MockOrderQuery_Expecter) Update(ctx any, order any) *MockOrderQuery_Update_Call {
-	return &MockOrderQuery_Update_Call{Call: _e.mock.On("Update", ctx, order)}
-}
-
-func (_c *MockOrderQuery_Update_Call) Run(run func(ctx context.Context, order *models.Order)) *MockOrderQuery_Update_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *models.Order
-		if args[1] != nil {
-			arg1 = args[1].(*models.Order)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockOrderQuery_Update_Call) Return(err error) *MockOrderQuery_Update_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockOrderQuery_Update_Call) RunAndReturn(run func(ctx context.Context, order *models.Order) error) *MockOrderQuery_Update_Call {
 	_c.Call.Return(run)
 	return _c
 }

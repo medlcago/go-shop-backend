@@ -110,18 +110,14 @@ func (suite *PaymentServiceTestSuite) TestCreatePayment_Success() {
 		SavePaymentMethod: req.SavePaymentMethod,
 	}, idempotencyKey).Return(payment, nil).Once()
 
-	suite.orderQuery.EXPECT().Update(suite.ctx, order).
-		Return(nil).Once()
+	suite.orderQuery.EXPECT().AttachPayment(suite.ctx, order.ID, suite.providerName, payment.ID).
+		Return(true, nil).Once()
 
 	response, err := suite.paymentService.CreatePayment(suite.ctx, suite.userID, req)
 
 	suite.NoError(err)
 	suite.NotNil(response)
 
-	suite.NotNil(order.PaymentID)
-	suite.Equal(payment.ID, *order.PaymentID)
-	suite.NotNil(order.ProviderName)
-	suite.Equal(suite.providerName, *order.ProviderName)
 	suite.Equal(payment.ConfirmationURL, response.ConfirmationURL)
 	suite.Equal(payment.ConfirmationToken, response.ConfirmationToken)
 	suite.Equal(payment.ConfirmationToken, response.ConfirmationToken)
@@ -177,18 +173,14 @@ func (suite *PaymentServiceTestSuite) TestCreatePayment_UseSavedPaymentMethod_Su
 		Description:     fmt.Sprintf("Оплата заказа № %s", order.ID),
 	}, idempotencyKey).Return(payment, nil).Once()
 
-	suite.orderQuery.EXPECT().Update(suite.ctx, order).
-		Return(nil).Once()
+	suite.orderQuery.EXPECT().AttachPayment(suite.ctx, order.ID, suite.providerName, payment.ID).
+		Return(true, nil).Once()
 
 	response, err := suite.paymentService.CreatePayment(suite.ctx, suite.userID, req)
 
 	suite.NoError(err)
 	suite.NotNil(response)
 
-	suite.NotNil(order.PaymentID)
-	suite.Equal(payment.ID, *order.PaymentID)
-	suite.NotNil(order.ProviderName)
-	suite.Equal(suite.providerName, *order.ProviderName)
 	suite.Equal(payment.ConfirmationURL, response.ConfirmationURL)
 	suite.Equal(payment.ConfirmationToken, response.ConfirmationToken)
 	suite.Equal(string(payment.Status), response.Status)
@@ -362,6 +354,79 @@ func (suite *PaymentServiceTestSuite) TestCreatePayment_PaymentAlreadyCreated() 
 	suite.ErrorContains(err, "paymentService.CreatePayment")
 }
 
+func (suite *PaymentServiceTestSuite) TestCreatePayment_OrderChangesWhileProviderResponds() {
+	tests := []struct {
+		name    string
+		status  models.OrderStatus
+		linked  *string
+		wantErr error
+	}{
+		{
+			name:    "order canceled",
+			status:  models.OrderStatusCanceled,
+			wantErr: apperror.ErrInvalidOrderStatus,
+		},
+		{
+			name:   "same payment already linked",
+			status: models.OrderStatusPaid,
+			linked: new("provider-payment"),
+		},
+		{
+			name:    "different payment already linked",
+			status:  models.OrderStatusPending,
+			linked:  new("other-payment"),
+			wantErr: apperror.ErrPaymentAlreadyCreated,
+		},
+	}
+
+	for _, tt := range tests {
+		suite.Run(tt.name, func() {
+			req := dto.CreatePaymentRequest{OrderID: suite.orderID, PaymentType: "redirect"}
+			initialOrder := &models.Order{
+				ID:          suite.orderID,
+				UserID:      &suite.userID,
+				Status:      models.OrderStatusPending,
+				TotalAmount: 100_000,
+			}
+
+			payment := &paymentprovider.Payment{ID: "provider-payment", Status: paymentprovider.PaymentStatusPending}
+			currentOrder := *initialOrder
+			currentOrder.Status = tt.status
+			if tt.linked != nil {
+				currentOrder.PaymentID = tt.linked
+				currentOrder.ProviderName = &suite.providerName
+			}
+
+			mock.InOrder(
+				suite.orderQuery.EXPECT().GetByID(suite.ctx, suite.orderID, false).
+					Return(initialOrder, nil).Once(),
+
+				suite.provider.EXPECT().Name().Return(suite.providerName).Once(),
+
+				suite.provider.EXPECT().CreatePayment(suite.ctx, mock.Anything, suite.orderID.String()).
+					Return(payment, nil).Once(),
+
+				suite.orderQuery.EXPECT().AttachPayment(suite.ctx, suite.orderID, suite.providerName, payment.ID).
+					Return(false, nil).Once(),
+
+				suite.orderQuery.EXPECT().GetByID(suite.ctx, suite.orderID, false).
+					Return(&currentOrder, nil).Once(),
+			)
+
+			response, err := suite.paymentService.CreatePayment(suite.ctx, suite.userID, req)
+			if tt.wantErr != nil {
+				suite.ErrorIs(err, tt.wantErr)
+				suite.Nil(response)
+				return
+			}
+
+			suite.Require().NoError(err)
+			suite.Require().NotNil(response)
+			suite.Equal(string(payment.Status), response.Status)
+		})
+	}
+}
+
 // ==================== HandleWebhook Tests ====================
 
 func (suite *PaymentServiceTestSuite) TestHandleWebhook_PaymentStatusSucceeded() {
@@ -385,7 +450,7 @@ func (suite *PaymentServiceTestSuite) TestHandleWebhook_PaymentStatusSucceeded()
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderQuery.EXPECT().GetByPayment(suite.ctx, suite.providerName, event.PaymentID, true).
+	suite.orderQuery.EXPECT().GetByPayment(suite.ctx, suite.providerName, event.PaymentID, false).
 		Return(order, nil).Once()
 
 	suite.orderStatusUpdater.EXPECT().UpdateOrderStatus(suite.ctx, order.ID, models.OrderStatusPaid).
@@ -434,7 +499,7 @@ func (suite *PaymentServiceTestSuite) TestHandleWebhook_PaymentStatusSucceeded_S
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderQuery.EXPECT().GetByPayment(suite.ctx, suite.providerName, event.PaymentID, true).
+	suite.orderQuery.EXPECT().GetByPayment(suite.ctx, suite.providerName, event.PaymentID, false).
 		Return(order, nil).Once()
 
 	suite.userPaymentRepo.EXPECT().Upsert(suite.ctx, userPaymentMethod).
@@ -468,7 +533,7 @@ func (suite *PaymentServiceTestSuite) TestHandleWebhook_PaymentStatusCanceled() 
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderQuery.EXPECT().GetByPayment(suite.ctx, suite.providerName, event.PaymentID, true).
+	suite.orderQuery.EXPECT().GetByPayment(suite.ctx, suite.providerName, event.PaymentID, false).
 		Return(order, nil).Once()
 
 	suite.orderStatusUpdater.EXPECT().UpdateOrderStatus(suite.ctx, order.ID, models.OrderStatusCanceled).
@@ -492,7 +557,7 @@ func (suite *PaymentServiceTestSuite) TestHandleWebhook_OrderNotFound() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderQuery.EXPECT().GetByPayment(suite.ctx, suite.providerName, event.PaymentID, true).
+	suite.orderQuery.EXPECT().GetByPayment(suite.ctx, suite.providerName, event.PaymentID, false).
 		Return(nil, repository.ErrRecordNotFound).Once()
 
 	err := suite.paymentService.HandleWebhook(suite.ctx, []byte("test"))
@@ -547,7 +612,7 @@ func (suite *PaymentServiceTestSuite) TestHandleWebhook_OrderStatusNotPending() 
 
 			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-			suite.orderQuery.EXPECT().GetByPayment(suite.ctx, suite.providerName, event.PaymentID, true).
+			suite.orderQuery.EXPECT().GetByPayment(suite.ctx, suite.providerName, event.PaymentID, false).
 				Return(order, nil).Once()
 
 			err := suite.paymentService.HandleWebhook(suite.ctx, []byte("test"))

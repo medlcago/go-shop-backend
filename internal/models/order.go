@@ -139,8 +139,3 @@ func (o *Order) Recalculate() {
 
 	o.TotalAmount = total
 }
-
-func (o *Order) SetPaymentInfo(paymentID string, providerName string) {
-	o.PaymentID = &paymentID
-	o.ProviderName = &providerName
-}

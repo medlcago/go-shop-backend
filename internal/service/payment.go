@@ -22,7 +22,7 @@ import (
 type OrderQuery interface {
 	GetByID(ctx context.Context, id uuid.UUID, preload bool) (*models.Order, error)
 	GetByPayment(ctx context.Context, providerName string, paymentID string, preload bool) (*models.Order, error)
-	Update(ctx context.Context, order *models.Order) error
+	AttachPayment(ctx context.Context, orderID uuid.UUID, providerName string, paymentID string) (bool, error)
 }
 
 type OrderStatusUpdater interface {
@@ -78,8 +78,7 @@ func (p *paymentService) CreatePayment(ctx context.Context, userID uuid.UUID, re
 		return nil, apperror.Wrap(op, err)
 	}
 
-	order.SetPaymentInfo(payment.ID, providerName)
-	if err := p.orderQuery.Update(ctx, order); err != nil {
+	if err := p.attachPayment(ctx, order.ID, providerName, payment.ID); err != nil {
 		return nil, apperror.Wrap(op, err)
 	}
 
@@ -101,7 +100,7 @@ func (p *paymentService) HandleWebhook(ctx context.Context, body []byte) error {
 	providerName := p.provider.Name()
 
 	err = p.txManager.Wrap(ctx, func(ctx context.Context) error {
-		order, err := p.orderQuery.GetByPayment(ctx, providerName, event.PaymentID, true)
+		order, err := p.orderQuery.GetByPayment(ctx, providerName, event.PaymentID, false)
 		switch {
 		case repository.IsRecordNotFound(err):
 			return nil
@@ -222,11 +221,34 @@ func (p *paymentService) getOrderForPayment(ctx context.Context, orderID uuid.UU
 		return nil, apperror.Wrap(op, apperror.ErrOrderExpired)
 	}
 
-	if order.PaymentID != nil && order.ProviderName != nil {
+	if order.PaymentID != nil || order.ProviderName != nil {
 		return nil, apperror.Wrap(op, apperror.ErrPaymentAlreadyCreated)
 	}
 
 	return order, nil
+}
+
+func (p *paymentService) attachPayment(ctx context.Context, orderID uuid.UUID, providerName, paymentID string) error {
+	attached, err := p.orderQuery.AttachPayment(ctx, orderID, providerName, paymentID)
+	if err != nil || attached {
+		return err
+	}
+
+	// A concurrent request may have already attached the same provider payment.
+	order, err := p.orderQuery.GetByID(ctx, orderID, false)
+	switch {
+	case repository.IsRecordNotFound(err):
+		return apperror.ErrOrderNotFound
+	case err != nil:
+		return err
+	case order.PaymentID != nil && *order.PaymentID == paymentID &&
+		order.ProviderName != nil && *order.ProviderName == providerName:
+		return nil
+	case order.Status != models.OrderStatusPending:
+		return apperror.ErrInvalidOrderStatus
+	default:
+		return apperror.ErrPaymentAlreadyCreated
+	}
 }
 
 func (p *paymentService) createPaymentRequest(

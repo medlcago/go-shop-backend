@@ -22,8 +22,21 @@ func NewOrderRepository(db database.Provider) *orderRepository {
 	}
 }
 
+func (o *orderRepository) AttachPayment(ctx context.Context, orderID uuid.UUID, providerName string, paymentID string) (bool, error) {
+	result := o.db.GetDB(ctx).Model(&models.Order{}).
+		Where("id = ? AND status = ? AND payment_id IS NULL AND provider_name IS NULL", orderID, models.OrderStatusPending).
+		Updates(map[string]any{"payment_id": paymentID, "provider_name": providerName})
+
+	return result.RowsAffected == 1, repository.HandleError(result.Error)
+}
+
 func (o *orderRepository) GetByID(ctx context.Context, id uuid.UUID, preload bool) (*models.Order, error) {
 	return findOrder(o.db.GetDB(ctx).Where("id = ?", id), preload)
+}
+
+func (o *orderRepository) GetByIDForUpdate(ctx context.Context, id uuid.UUID, preload bool) (*models.Order, error) {
+	db := o.db.GetDB(ctx).Clauses(clause.Locking{Strength: clause.LockingStrengthUpdate}).Where("id = ?", id)
+	return findOrder(db, preload)
 }
 
 func (o *orderRepository) GetByOwner(
@@ -34,6 +47,17 @@ func (o *orderRepository) GetByOwner(
 	preload bool,
 ) (*models.Order, error) {
 	return findOrder(o.byOwner(ctx, orderID, userID, sessionID), preload)
+}
+
+func (o *orderRepository) GetByOwnerForUpdate(
+	ctx context.Context,
+	orderID uuid.UUID,
+	userID *uuid.UUID,
+	sessionID uuid.UUID,
+	preload bool,
+) (*models.Order, error) {
+	db := o.byOwner(ctx, orderID, userID, sessionID).Clauses(clause.Locking{Strength: clause.LockingStrengthUpdate})
+	return findOrder(db, preload)
 }
 
 func (o *orderRepository) byOwner(ctx context.Context, orderID uuid.UUID, userID *uuid.UUID, sessionID uuid.UUID) *gorm.DB {

@@ -337,7 +337,7 @@ func (suite *OrderServiceTestSuite) TestAddItem_Success() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(order, nil).Once()
 
 	suite.inventoryService.EXPECT().CheckProduct(suite.ctx, suite.productID, req.Quantity).
@@ -420,7 +420,7 @@ func (suite *OrderServiceTestSuite) TestAddItem_OrderNotFound() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(nil, repository.ErrRecordNotFound).Once()
 
 	response, err := suite.orderService.AddItem(suite.ctx, &suite.userID, suite.sessionID, suite.orderID, req)
@@ -469,7 +469,7 @@ func (suite *OrderServiceTestSuite) TestAddItem_InvalidOrderStatus() {
 
 			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-			suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
+			suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 				Return(order, nil).Once()
 
 			response, err := suite.orderService.AddItem(suite.ctx, &suite.userID, suite.sessionID, suite.orderID, req)
@@ -496,7 +496,7 @@ func (suite *OrderServiceTestSuite) TestAddItem_InsufficientStock() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(order, nil).Once()
 
 	suite.inventoryService.EXPECT().CheckProduct(suite.ctx, suite.productID, req.Quantity).
@@ -518,7 +518,7 @@ func (suite *OrderServiceTestSuite) TestAddItem_RepositoryError() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(nil, dbError).Once()
 
 	response, err := suite.orderService.AddItem(suite.ctx, &suite.userID, suite.sessionID, suite.orderID, req)
@@ -572,10 +572,10 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_Success() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(order, nil).Once()
 
-	suite.orderItemRepo.EXPECT().RemoveItem(suite.ctx, suite.orderID, suite.itemID).
+	suite.orderItemRepo.EXPECT().Remove(suite.ctx, suite.orderID, suite.itemID).
 		Return(nil).Once()
 
 	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
@@ -604,7 +604,7 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_Success() {
 func (suite *OrderServiceTestSuite) TestRemoveItem_OrderNotFound() {
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(nil, repository.ErrRecordNotFound).Once()
 
 	response, err := suite.orderService.RemoveItem(suite.ctx, &suite.userID, suite.sessionID, suite.orderID, suite.itemID)
@@ -648,7 +648,7 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_InvalidOrderStatus() {
 
 			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-			suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
+			suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 				Return(order, nil).Once()
 
 			response, err := suite.orderService.RemoveItem(suite.ctx, &suite.userID, suite.sessionID, suite.orderID, suite.itemID)
@@ -679,10 +679,10 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_ItemNotFound() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(order, nil).Once()
 
-	suite.orderItemRepo.EXPECT().RemoveItem(suite.ctx, suite.orderID, suite.itemID).
+	suite.orderItemRepo.EXPECT().Remove(suite.ctx, suite.orderID, suite.itemID).
 		Return(repository.ErrRecordNotFound).Once()
 
 	response, err := suite.orderService.RemoveItem(suite.ctx, &suite.userID, suite.sessionID, suite.orderID, suite.itemID)
@@ -697,7 +697,7 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_RepositoryError() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(nil, dbError).Once()
 
 	response, err := suite.orderService.RemoveItem(suite.ctx, &suite.userID, suite.sessionID, suite.orderID, suite.itemID)
@@ -739,7 +739,7 @@ func (suite *OrderServiceTestSuite) TestClear_Success() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(order, nil).Once()
 
 	suite.orderItemRepo.EXPECT().Clear(suite.ctx, suite.orderID).
@@ -767,7 +767,7 @@ func (suite *OrderServiceTestSuite) TestClear_Success() {
 func (suite *OrderServiceTestSuite) TestClear_OrderNotFound() {
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(nil, repository.ErrRecordNotFound).Once()
 
 	response, err := suite.orderService.Clear(suite.ctx, &suite.userID, suite.sessionID, suite.orderID)
@@ -811,7 +811,7 @@ func (suite *OrderServiceTestSuite) TestClear_InvalidOrderStatus() {
 
 			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-			suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
+			suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 				Return(order, nil).Once()
 
 			response, err := suite.orderService.Clear(suite.ctx, &suite.userID, suite.sessionID, suite.orderID)
@@ -835,7 +835,7 @@ func (suite *OrderServiceTestSuite) TestClear_RepositoryError() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(order, nil).Once()
 
 	suite.orderItemRepo.EXPECT().Clear(suite.ctx, suite.orderID).
@@ -871,7 +871,7 @@ func (suite *OrderServiceTestSuite) TestApplyPromocode_Success() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(order, nil).Once()
 
 	suite.promocodeService.EXPECT().ValidateAndCalculate(suite.ctx, suite.userID, req.Code, int64(2000)).
@@ -904,7 +904,7 @@ func (suite *OrderServiceTestSuite) TestApplyPromocode_OrderNotFound() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(nil, repository.ErrRecordNotFound).Once()
 
 	response, err := suite.orderService.ApplyPromocode(suite.ctx, suite.userID, suite.sessionID, suite.orderID, req)
@@ -929,7 +929,7 @@ func (suite *OrderServiceTestSuite) TestApplyPromocode_Expired() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(order, nil).Once()
 
 	suite.promocodeService.EXPECT().ValidateAndCalculate(suite.ctx, suite.userID, req.Code, int64(2_000)).
@@ -980,7 +980,7 @@ func (suite *OrderServiceTestSuite) TestApplyPromocode_InvalidOrderStatus() {
 
 			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-			suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+			suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 				Return(order, nil).Once()
 
 			response, err := suite.orderService.ApplyPromocode(suite.ctx, suite.userID, suite.sessionID, suite.orderID, req)
@@ -1012,7 +1012,7 @@ func (suite *OrderServiceTestSuite) TestRemovePromocode_Success() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(order, nil).Once()
 
 	suite.orderRepo.EXPECT().Update(suite.ctx, mock.MatchedBy(func(o *models.Order) bool {
@@ -1036,7 +1036,7 @@ func (suite *OrderServiceTestSuite) TestRemovePromocode_Success() {
 func (suite *OrderServiceTestSuite) TestRemovePromocode_OrderNotFound() {
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(nil, repository.ErrRecordNotFound).Once()
 
 	response, err := suite.orderService.RemovePromocode(suite.ctx, suite.userID, suite.sessionID, suite.orderID)
@@ -1084,7 +1084,7 @@ func (suite *OrderServiceTestSuite) TestRemovePromocode_InvalidOrderStatus() {
 
 			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-			suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+			suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 				Return(order, nil).Once()
 
 			response, err := suite.orderService.RemovePromocode(suite.ctx, suite.userID, suite.sessionID, suite.orderID)
@@ -1098,7 +1098,7 @@ func (suite *OrderServiceTestSuite) TestRemovePromocode_InvalidOrderStatus() {
 
 // ==================== Checkout Tests ====================
 
-func (suite *OrderServiceTestSuite) TestCheckout_Success() {
+func (suite *OrderServiceTestSuite) TestCheckout_ReservesOnlyOnce() {
 	order := &models.Order{
 		ID:          suite.orderID,
 		UserID:      &suite.userID,
@@ -1141,7 +1141,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_Success() {
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(address, nil).Once()
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(order, nil).Once()
 
 	suite.promocodeService.EXPECT().Apply(suite.ctx, suite.orderID, suite.userID, "WELCOME10", int64(12_000)).
@@ -1175,6 +1175,16 @@ func (suite *OrderServiceTestSuite) TestCheckout_Success() {
 	suite.Equal(int64(12_000), response.TotalAmount)
 	suite.Equal(int64(1_200), response.Discount)
 	suite.Equal(int64(10_800), response.FinalAmount)
+
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
+	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
+		Return(address, nil).Once()
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+		Return(order, nil).Once()
+
+	response, err = suite.orderService.Checkout(suite.ctx, suite.userID, suite.sessionID, suite.orderID, req)
+	suite.Nil(response)
+	suite.ErrorIs(err, apperror.ErrInvalidOrderStatus)
 }
 
 func (suite *OrderServiceTestSuite) TestCheckout_UnavailablePromocode() {
@@ -1200,7 +1210,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_UnavailablePromocode() {
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(&models.Address{ID: suite.addressID}, nil).Once()
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(order, nil).Once()
 
 	suite.promocodeService.EXPECT().Apply(suite.ctx, suite.orderID, suite.userID, promoCode, orderTotalAmount).
@@ -1247,7 +1257,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_PromocodeApplyError() {
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(&models.Address{ID: suite.addressID}, nil).Once()
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(order, nil).Once()
 
 	suite.promocodeService.EXPECT().Apply(suite.ctx, suite.orderID, suite.userID, promoCode, int64(2_000)).
@@ -1295,7 +1305,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_LinkUser() {
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(address, nil).Once()
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(order, nil).Once()
 
 	suite.inventoryService.EXPECT().ReserveItems(suite.ctx, mock.Anything).
@@ -1389,7 +1399,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_InvalidOrderStatus() {
 			suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 				Return(address, nil).Once()
 
-			suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+			suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 				Return(order, nil).Once()
 
 			response, err := suite.orderService.Checkout(suite.ctx, suite.userID, suite.sessionID, order.ID, req)
@@ -1424,7 +1434,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_EmptyOrder() {
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(address, nil).Once()
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(order, nil).Once()
 
 	response, err := suite.orderService.Checkout(suite.ctx, suite.userID, suite.sessionID, order.ID, req)
@@ -1475,7 +1485,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_UnavailableItemError() {
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(address, nil).Once()
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(order, nil).Once()
 
 	suite.inventoryService.EXPECT().ReserveItems(suite.ctx, mock.Anything).
@@ -1511,7 +1521,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_Forbidden() {
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(address, nil).Once()
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(nil, repository.ErrRecordNotFound).Once()
 
 	response, err := suite.orderService.Checkout(suite.ctx, suite.userID, suite.sessionID, suite.orderID, req)
@@ -1553,7 +1563,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_InternalError() {
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(address, nil).Once()
 
-	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
+	suite.orderRepo.EXPECT().GetByOwnerForUpdate(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(nil, dbError).Once()
 
 	response, err := suite.orderService.Checkout(suite.ctx, suite.userID, suite.sessionID, order.ID, req)
@@ -1565,7 +1575,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_InternalError() {
 
 // ==================== CancelOrder Tests ====================
 
-func (suite *OrderServiceTestSuite) TestCancelOrder_Success() {
+func (suite *OrderServiceTestSuite) TestCancelOrder_ReleasesOnlyOnce() {
 	order := &models.Order{
 		ID:          suite.orderID,
 		UserID:      &suite.userID,
@@ -1582,7 +1592,7 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_Success() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
+	suite.orderRepo.EXPECT().GetByIDForUpdate(suite.ctx, suite.orderID, true).
 		Return(order, nil).Once()
 
 	suite.promocodeService.EXPECT().Rollback(suite.ctx, *order.Promocode, suite.orderID).
@@ -1600,12 +1610,18 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_Success() {
 	suite.Equal(models.OrderStatusCanceled, order.Status)
 	suite.Equal("WELCOME10", *order.Promocode)
 	suite.Equal(int64(250), order.Discount)
+
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
+	suite.orderRepo.EXPECT().GetByIDForUpdate(suite.ctx, suite.orderID, true).
+		Return(order, nil).Once()
+
+	suite.NoError(suite.orderService.CancelOrder(suite.ctx, suite.userID, suite.orderID))
 }
 
 func (suite *OrderServiceTestSuite) TestCancelOrder_OrderNotFound() {
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
+	suite.orderRepo.EXPECT().GetByIDForUpdate(suite.ctx, suite.orderID, true).
 		Return(nil, repository.ErrRecordNotFound).Once()
 
 	err := suite.orderService.CancelOrder(suite.ctx, suite.userID, suite.orderID)
@@ -1626,7 +1642,7 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_PromocodeRollbackError() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
+	suite.orderRepo.EXPECT().GetByIDForUpdate(suite.ctx, suite.orderID, true).
 		Return(order, nil).Once()
 
 	suite.promocodeService.EXPECT().Rollback(suite.ctx, promoCode, suite.orderID).
@@ -1643,7 +1659,7 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_RepositoryError() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
+	suite.orderRepo.EXPECT().GetByIDForUpdate(suite.ctx, suite.orderID, true).
 		Return(nil, dbErr).Once()
 
 	err := suite.orderService.CancelOrder(suite.ctx, suite.userID, suite.orderID)
@@ -1666,10 +1682,6 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_InvalidOrderStatus() {
 			status: models.OrderStatusPaid,
 		},
 		{
-			name:   "status canceled",
-			status: models.OrderStatusCanceled,
-		},
-		{
 			name:   "status completed",
 			status: models.OrderStatusCompleted,
 		},
@@ -1686,7 +1698,7 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_InvalidOrderStatus() {
 
 			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-			suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
+			suite.orderRepo.EXPECT().GetByIDForUpdate(suite.ctx, suite.orderID, true).
 				Return(order, nil).Once()
 
 			err := suite.orderService.CancelOrder(suite.ctx, suite.userID, suite.orderID)
@@ -1705,7 +1717,7 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_Forbidden() {
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
+	suite.orderRepo.EXPECT().GetByIDForUpdate(suite.ctx, suite.orderID, true).
 		Return(order, nil).Once()
 
 	err := suite.orderService.CancelOrder(suite.ctx, suite.userID, suite.orderID)
@@ -1716,7 +1728,7 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_Forbidden() {
 
 // ==================== UpdateOrderStatus Tests ====================
 
-func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_Success() {
+func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_AppliesSideEffectsOnlyOnce() {
 	promoCode := "WELCOME10"
 	tests := []struct {
 		name     string
@@ -1753,7 +1765,7 @@ func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_Success() {
 
 			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-			suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
+			suite.orderRepo.EXPECT().GetByIDForUpdate(suite.ctx, suite.orderID, true).
 				Return(order, nil).Once()
 
 			tt.callback()
@@ -1764,6 +1776,12 @@ func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_Success() {
 
 			err := suite.orderService.UpdateOrderStatus(suite.ctx, suite.orderID, tt.status)
 			suite.NoError(err)
+
+			testutils.ExpectTransaction(suite.ctx, suite.txManager)
+			suite.orderRepo.EXPECT().GetByIDForUpdate(suite.ctx, suite.orderID, true).
+				Return(order, nil).Once()
+
+			suite.NoError(suite.orderService.UpdateOrderStatus(suite.ctx, suite.orderID, tt.status))
 		})
 	}
 }
@@ -1785,7 +1803,7 @@ func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_InvalidTransitionStatu
 
 	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
+	suite.orderRepo.EXPECT().GetByIDForUpdate(suite.ctx, suite.orderID, true).
 		Return(order, nil).Once()
 
 	err := suite.orderService.UpdateOrderStatus(suite.ctx, suite.orderID, models.OrderStatusPaid)
@@ -1821,7 +1839,7 @@ func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_UnsupportedStatus() {
 
 			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
-			suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
+			suite.orderRepo.EXPECT().GetByIDForUpdate(suite.ctx, suite.orderID, true).
 				Return(order, nil).Once()
 
 			err := suite.orderService.UpdateOrderStatus(suite.ctx, suite.orderID, tt.newStatus)

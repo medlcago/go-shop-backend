@@ -284,20 +284,6 @@ func TestOrder_Cancel(t *testing.T) {
 	}
 }
 
-func TestOrder_SetPaymentInfo(t *testing.T) {
-	paymentID := "pay_123456"
-	providerName := "stripe"
-
-	order := &Order{}
-	order.SetPaymentInfo(paymentID, providerName)
-
-	assert.NotNil(t, order.PaymentID)
-	assert.Equal(t, paymentID, *order.PaymentID)
-
-	assert.NotNil(t, order.ProviderName)
-	assert.Equal(t, providerName, *order.ProviderName)
-}
-
 func TestOrderStatus_IsValid(t *testing.T) {
 	tests := []struct {
 		name     string
