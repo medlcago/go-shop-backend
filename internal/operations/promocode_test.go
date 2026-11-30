@@ -8,6 +8,7 @@ import (
 	repoMocks "go-shop-backend/internal/repository/mocks"
 	"go-shop-backend/pkg/apperror"
 	databaseMocks "go-shop-backend/pkg/database/mocks"
+	"go-shop-backend/pkg/testutils"
 	"math"
 	"testing"
 	"time"
@@ -50,13 +51,6 @@ func (suite *PromocodeServiceTestSuite) SetupTest() {
 
 func TestPromocodeServiceTestSuite(t *testing.T) {
 	suite.Run(t, new(PromocodeServiceTestSuite))
-}
-
-func (suite *PromocodeServiceTestSuite) expectTransaction() {
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
 }
 
 // ==================== ValidateAndCalculate Tests ====================
@@ -182,7 +176,7 @@ func (suite *PromocodeServiceTestSuite) TestValidateAndCalculate_IsUsedByUserErr
 // ==================== Apply Tests ====================
 
 func (suite *PromocodeServiceTestSuite) TestApply_Success() {
-	suite.expectTransaction()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.promocodeRepo.EXPECT().GetByCodeForUpdate(suite.ctx, suite.promo.Code, repository.GetPromocodeFilter{
 		IncludeDeleted: false,
@@ -208,7 +202,7 @@ func (suite *PromocodeServiceTestSuite) TestApply_Success() {
 }
 
 func (suite *PromocodeServiceTestSuite) TestApply_PromocodeNotFound() {
-	suite.expectTransaction()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.promocodeRepo.EXPECT().GetByCodeForUpdate(suite.ctx, suite.promo.Code, repository.GetPromocodeFilter{
 		IncludeDeleted: false,
@@ -224,7 +218,7 @@ func (suite *PromocodeServiceTestSuite) TestApply_PromocodeNotFound() {
 
 func (suite *PromocodeServiceTestSuite) TestApply_GetByCodeForUpdateError() {
 	repoErr := errors.New("repo error")
-	suite.expectTransaction()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.promocodeRepo.EXPECT().GetByCodeForUpdate(suite.ctx, suite.promo.Code, repository.GetPromocodeFilter{
 		IncludeDeleted: false,
@@ -239,7 +233,7 @@ func (suite *PromocodeServiceTestSuite) TestApply_GetByCodeForUpdateError() {
 }
 
 func (suite *PromocodeServiceTestSuite) TestApply_AlreadyUsed() {
-	suite.expectTransaction()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.promocodeRepo.EXPECT().GetByCodeForUpdate(suite.ctx, suite.promo.Code, repository.GetPromocodeFilter{
 		IncludeDeleted: false,
@@ -258,7 +252,7 @@ func (suite *PromocodeServiceTestSuite) TestApply_AlreadyUsed() {
 
 func (suite *PromocodeServiceTestSuite) TestApply_CreateUsageError() {
 	repoErr := errors.New("repo error")
-	suite.expectTransaction()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.promocodeRepo.EXPECT().GetByCodeForUpdate(suite.ctx, suite.promo.Code, repository.GetPromocodeFilter{
 		IncludeDeleted: false,
@@ -283,7 +277,7 @@ func (suite *PromocodeServiceTestSuite) TestApply_CreateUsageError() {
 
 func (suite *PromocodeServiceTestSuite) TestApply_IncrementUsedCountError() {
 	repoErr := errors.New("repo error")
-	suite.expectTransaction()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.promocodeRepo.EXPECT().GetByCodeForUpdate(suite.ctx, suite.promo.Code, repository.GetPromocodeFilter{
 		IncludeDeleted: false,
@@ -324,7 +318,7 @@ func (suite *PromocodeServiceTestSuite) TestApply_TransactionError() {
 // ==================== Rollback Tests ====================
 
 func (suite *PromocodeServiceTestSuite) TestRollback_Success() {
-	suite.expectTransaction()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.promocodeRepo.EXPECT().GetByCodeForUpdate(suite.ctx, suite.promo.Code, repository.GetPromocodeFilter{
 		IncludeDeleted: true,
@@ -342,7 +336,7 @@ func (suite *PromocodeServiceTestSuite) TestRollback_Success() {
 }
 
 func (suite *PromocodeServiceTestSuite) TestRollback_PromocodeNotFound() {
-	suite.expectTransaction()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.promocodeRepo.EXPECT().GetByCodeForUpdate(suite.ctx, suite.promo.Code, repository.GetPromocodeFilter{
 		IncludeDeleted: true,
@@ -354,7 +348,7 @@ func (suite *PromocodeServiceTestSuite) TestRollback_PromocodeNotFound() {
 }
 
 func (suite *PromocodeServiceTestSuite) TestRollback_UsageNotFound() {
-	suite.expectTransaction()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.promocodeRepo.EXPECT().GetByCodeForUpdate(suite.ctx, suite.promo.Code, repository.GetPromocodeFilter{
 		IncludeDeleted: true,
@@ -370,7 +364,7 @@ func (suite *PromocodeServiceTestSuite) TestRollback_UsageNotFound() {
 
 func (suite *PromocodeServiceTestSuite) TestRollback_GetByCodeForUpdateError() {
 	repoErr := errors.New("repo error")
-	suite.expectTransaction()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.promocodeRepo.EXPECT().GetByCodeForUpdate(suite.ctx, suite.promo.Code, repository.GetPromocodeFilter{
 		IncludeDeleted: true,
@@ -385,7 +379,7 @@ func (suite *PromocodeServiceTestSuite) TestRollback_GetByCodeForUpdateError() {
 
 func (suite *PromocodeServiceTestSuite) TestRollback_DeleteUsageError() {
 	repoErr := errors.New("repo error")
-	suite.expectTransaction()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.promocodeRepo.EXPECT().GetByCodeForUpdate(suite.ctx, suite.promo.Code, repository.GetPromocodeFilter{
 		IncludeDeleted: true,
@@ -403,7 +397,7 @@ func (suite *PromocodeServiceTestSuite) TestRollback_DeleteUsageError() {
 
 func (suite *PromocodeServiceTestSuite) TestRollback_DecrementUsedCountError() {
 	repoErr := errors.New("repo error")
-	suite.expectTransaction()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.promocodeRepo.EXPECT().GetByCodeForUpdate(suite.ctx, suite.promo.Code, repository.GetPromocodeFilter{
 		IncludeDeleted: true,

@@ -7,10 +7,10 @@ import (
 	repoMocks "go-shop-backend/internal/repository/mocks"
 	"go-shop-backend/pkg/apperror"
 	databaseMocks "go-shop-backend/pkg/database/mocks"
+	"go-shop-backend/pkg/testutils"
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/suite"
 )
 
@@ -148,10 +148,7 @@ func (suite *InventoryServiceTestSuite) TestReserveItems_Success() {
 		},
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.productRepo.EXPECT().GetByIDsForUpdate(suite.ctx, productIDs).
 		Return(products, nil).Once()
@@ -183,10 +180,7 @@ func (suite *InventoryServiceTestSuite) TestReserveItems_ProductNotActive() {
 		IsActive: false,
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.productRepo.EXPECT().GetByIDsForUpdate(suite.ctx, []uuid.UUID{suite.productID}).
 		Return([]*models.Product{product}, nil).Once()
@@ -237,10 +231,7 @@ func (suite *InventoryServiceTestSuite) TestReserveItems_InsufficientStock() {
 		},
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.productRepo.EXPECT().GetByIDsForUpdate(suite.ctx, productIDs).
 		Return(products, nil).Once()
@@ -274,10 +265,7 @@ func (suite *InventoryServiceTestSuite) TestReleaseItems_Success() {
 		Reserved: 20,
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.productRepo.EXPECT().GetByIDsForUpdate(suite.ctx, []uuid.UUID{suite.productID}).
 		Return([]*models.Product{product}, nil).Once()
@@ -307,10 +295,7 @@ func (suite *InventoryServiceTestSuite) TestReleaseItems_InconsistentStock() {
 		Reserved: 20,
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.productRepo.EXPECT().GetByIDsForUpdate(suite.ctx, []uuid.UUID{suite.productID}).
 		Return([]*models.Product{product}, nil).Once()
@@ -344,10 +329,7 @@ func (suite *InventoryServiceTestSuite) TestDeductItems_Success() {
 		Reserved: 70,
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.productRepo.EXPECT().GetByIDsForUpdate(suite.ctx, []uuid.UUID{suite.productID}).
 		Return([]*models.Product{product}, nil).Once()
@@ -377,10 +359,7 @@ func (suite *InventoryServiceTestSuite) TestDeductItems_InconsistentStock() {
 		Reserved: 70,
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.productRepo.EXPECT().GetByIDsForUpdate(suite.ctx, []uuid.UUID{suite.productID}).
 		Return([]*models.Product{product}, nil).Once()

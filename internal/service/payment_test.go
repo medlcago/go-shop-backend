@@ -383,10 +383,7 @@ func (suite *PaymentServiceTestSuite) TestHandleWebhook_PaymentStatusSucceeded()
 	suite.provider.EXPECT().Name().
 		Return(suite.providerName).Once()
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderQuery.EXPECT().GetByPayment(suite.ctx, suite.providerName, event.PaymentID, true).
 		Return(order, nil).Once()
@@ -435,10 +432,7 @@ func (suite *PaymentServiceTestSuite) TestHandleWebhook_PaymentStatusSucceeded_S
 	suite.provider.EXPECT().Name().
 		Return(suite.providerName).Once()
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderQuery.EXPECT().GetByPayment(suite.ctx, suite.providerName, event.PaymentID, true).
 		Return(order, nil).Once()
@@ -472,10 +466,7 @@ func (suite *PaymentServiceTestSuite) TestHandleWebhook_PaymentStatusCanceled() 
 	suite.provider.EXPECT().Name().
 		Return(suite.providerName).Once()
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderQuery.EXPECT().GetByPayment(suite.ctx, suite.providerName, event.PaymentID, true).
 		Return(order, nil).Once()
@@ -499,10 +490,7 @@ func (suite *PaymentServiceTestSuite) TestHandleWebhook_OrderNotFound() {
 	suite.provider.EXPECT().Name().
 		Return(suite.providerName).Once()
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderQuery.EXPECT().GetByPayment(suite.ctx, suite.providerName, event.PaymentID, true).
 		Return(nil, repository.ErrRecordNotFound).Once()
@@ -557,10 +545,7 @@ func (suite *PaymentServiceTestSuite) TestHandleWebhook_OrderStatusNotPending() 
 			suite.provider.EXPECT().Name().
 				Return(suite.providerName).Once()
 
-			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-					return fn(ctx)
-				}).Once()
+			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 			suite.orderQuery.EXPECT().GetByPayment(suite.ctx, suite.providerName, event.PaymentID, true).
 				Return(order, nil).Once()

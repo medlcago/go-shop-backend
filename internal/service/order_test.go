@@ -14,6 +14,7 @@ import (
 	"go-shop-backend/pkg/apperror"
 	databaseMocks "go-shop-backend/pkg/database/mocks"
 	paymentproviderMocks "go-shop-backend/pkg/paymentprovider/mocks"
+	"go-shop-backend/pkg/testutils"
 	"testing"
 	"time"
 
@@ -334,10 +335,7 @@ func (suite *OrderServiceTestSuite) TestAddItem_Success() {
 		},
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(order, nil).Once()
@@ -420,10 +418,7 @@ func (suite *OrderServiceTestSuite) TestAddItem_OrderNotFound() {
 		Quantity:  2,
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(nil, repository.ErrRecordNotFound).Once()
@@ -472,10 +467,7 @@ func (suite *OrderServiceTestSuite) TestAddItem_InvalidOrderStatus() {
 				Quantity:  2,
 			}
 
-			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-					return fn(ctx)
-				}).Once()
+			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 			suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 				Return(order, nil).Once()
@@ -502,10 +494,7 @@ func (suite *OrderServiceTestSuite) TestAddItem_InsufficientStock() {
 		Quantity:  10,
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(order, nil).Once()
@@ -527,10 +516,7 @@ func (suite *OrderServiceTestSuite) TestAddItem_RepositoryError() {
 		Quantity:  2,
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(nil, dbError).Once()
@@ -584,10 +570,7 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_Success() {
 		Items:       []models.OrderItem{order.Items[1]},
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(order, nil).Once()
@@ -619,10 +602,7 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_Success() {
 }
 
 func (suite *OrderServiceTestSuite) TestRemoveItem_OrderNotFound() {
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(nil, repository.ErrRecordNotFound).Once()
@@ -666,10 +646,7 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_InvalidOrderStatus() {
 				Status:    tt.status,
 			}
 
-			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-					return fn(ctx)
-				}).Once()
+			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 			suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 				Return(order, nil).Once()
@@ -700,10 +677,7 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_ItemNotFound() {
 		},
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(order, nil).Once()
@@ -721,10 +695,7 @@ func (suite *OrderServiceTestSuite) TestRemoveItem_ItemNotFound() {
 func (suite *OrderServiceTestSuite) TestRemoveItem_RepositoryError() {
 	dbError := errors.New("db error")
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(nil, dbError).Once()
@@ -766,10 +737,7 @@ func (suite *OrderServiceTestSuite) TestClear_Success() {
 		Items:       []models.OrderItem{},
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(order, nil).Once()
@@ -797,10 +765,7 @@ func (suite *OrderServiceTestSuite) TestClear_Success() {
 }
 
 func (suite *OrderServiceTestSuite) TestClear_OrderNotFound() {
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(nil, repository.ErrRecordNotFound).Once()
@@ -844,10 +809,7 @@ func (suite *OrderServiceTestSuite) TestClear_InvalidOrderStatus() {
 				Status:    tt.status,
 			}
 
-			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-					return fn(ctx)
-				}).Once()
+			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 			suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 				Return(order, nil).Once()
@@ -871,10 +833,7 @@ func (suite *OrderServiceTestSuite) TestClear_RepositoryError() {
 
 	dbError := errors.New("database error")
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, false).
 		Return(order, nil).Once()
@@ -910,10 +869,7 @@ func (suite *OrderServiceTestSuite) TestApplyPromocode_Success() {
 		Code: "welcome10",
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(order, nil).Once()
@@ -946,10 +902,7 @@ func (suite *OrderServiceTestSuite) TestApplyPromocode_OrderNotFound() {
 		Code: "welcome10",
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(nil, repository.ErrRecordNotFound).Once()
@@ -974,10 +927,7 @@ func (suite *OrderServiceTestSuite) TestApplyPromocode_Expired() {
 	}
 	req := dto.ApplyPromocodeRequest{Code: "EXPIRED"}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(order, nil).Once()
@@ -1028,10 +978,7 @@ func (suite *OrderServiceTestSuite) TestApplyPromocode_InvalidOrderStatus() {
 				Code: "welcome10",
 			}
 
-			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-					return fn(ctx)
-				}).Once()
+			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 			suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 				Return(order, nil).Once()
@@ -1063,10 +1010,7 @@ func (suite *OrderServiceTestSuite) TestRemovePromocode_Success() {
 		},
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(order, nil).Once()
@@ -1090,10 +1034,7 @@ func (suite *OrderServiceTestSuite) TestRemovePromocode_Success() {
 }
 
 func (suite *OrderServiceTestSuite) TestRemovePromocode_OrderNotFound() {
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 		Return(nil, repository.ErrRecordNotFound).Once()
@@ -1141,10 +1082,7 @@ func (suite *OrderServiceTestSuite) TestRemovePromocode_InvalidOrderStatus() {
 				Discount:  200,
 			}
 
-			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-					return fn(ctx)
-				}).Once()
+			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 			suite.orderRepo.EXPECT().GetByOwner(suite.ctx, suite.orderID, &suite.userID, suite.sessionID, true).
 				Return(order, nil).Once()
@@ -1198,10 +1136,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_Success() {
 		UserID:  suite.userID,
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(address, nil).Once()
@@ -1260,10 +1195,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_UnavailablePromocode() {
 	req := dto.OrderCheckoutRequest{AddressID: suite.addressID}
 	payload := tasks.CancelOrderPayload{OrderID: suite.orderID, UserID: suite.userID}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(&models.Address{ID: suite.addressID}, nil).Once()
@@ -1310,10 +1242,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_PromocodeApplyError() {
 	req := dto.OrderCheckoutRequest{AddressID: suite.addressID}
 	dbError := errors.New("db error")
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(&models.Address{ID: suite.addressID}, nil).Once()
@@ -1361,10 +1290,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_LinkUser() {
 		UserID:  suite.userID,
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(address, nil).Once()
@@ -1397,10 +1323,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_AddressNotFound() {
 		AddressID: suite.addressID,
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(nil, repository.ErrRecordNotFound).Once()
@@ -1461,10 +1384,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_InvalidOrderStatus() {
 				AddressID: suite.addressID,
 			}
 
-			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-					return fn(ctx)
-				}).Once()
+			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 			suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 				Return(address, nil).Once()
@@ -1499,10 +1419,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_EmptyOrder() {
 		AddressID: suite.addressID,
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(address, nil).Once()
@@ -1553,10 +1470,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_UnavailableItemError() {
 		AddressID: suite.addressID,
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(address, nil).Once()
@@ -1592,10 +1506,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_Forbidden() {
 		AddressID: suite.addressID,
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(address, nil).Once()
@@ -1637,10 +1548,7 @@ func (suite *OrderServiceTestSuite) TestCheckout_InternalError() {
 
 	dbError := errors.New("db error")
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.addressRepo.EXPECT().GetByUser(suite.ctx, suite.addressID, suite.userID).
 		Return(address, nil).Once()
@@ -1672,10 +1580,7 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_Success() {
 		},
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
 		Return(order, nil).Once()
@@ -1698,10 +1603,7 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_Success() {
 }
 
 func (suite *OrderServiceTestSuite) TestCancelOrder_OrderNotFound() {
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
 		Return(nil, repository.ErrRecordNotFound).Once()
@@ -1722,10 +1624,7 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_PromocodeRollbackError() {
 	}
 	expectedErr := errors.New("rollback promocode error")
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
 		Return(order, nil).Once()
@@ -1742,10 +1641,7 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_PromocodeRollbackError() {
 func (suite *OrderServiceTestSuite) TestCancelOrder_RepositoryError() {
 	dbErr := errors.New("database error")
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
 		Return(nil, dbErr).Once()
@@ -1788,10 +1684,7 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_InvalidOrderStatus() {
 				Status:    tt.status,
 			}
 
-			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-					return fn(ctx)
-				}).Once()
+			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 			suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
 				Return(order, nil).Once()
@@ -1810,10 +1703,7 @@ func (suite *OrderServiceTestSuite) TestCancelOrder_Forbidden() {
 		UserID: new(uuid.New()),
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
 		Return(order, nil).Once()
@@ -1861,10 +1751,7 @@ func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_Success() {
 				Promocode: &promoCode,
 			}
 
-			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-					return fn(ctx)
-				}).Once()
+			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 			suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
 				Return(order, nil).Once()
@@ -1882,10 +1769,7 @@ func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_Success() {
 }
 
 func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_InvalidOrderStatus() {
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	err := suite.orderService.UpdateOrderStatus(suite.ctx, suite.orderID, "test")
 
@@ -1899,10 +1783,7 @@ func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_InvalidTransitionStatu
 		Status: models.OrderStatusCanceled,
 	}
 
-	suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-			return fn(ctx)
-		}).Once()
+	testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 	suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
 		Return(order, nil).Once()
@@ -1938,10 +1819,7 @@ func (suite *OrderServiceTestSuite) TestUpdateOrderStatus_UnsupportedStatus() {
 				Status: tt.oldStatus,
 			}
 
-			suite.txManager.EXPECT().Wrap(suite.ctx, mock.AnythingOfType("func(context.Context) error")).
-				RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
-					return fn(ctx)
-				}).Once()
+			testutils.ExpectTransaction(suite.ctx, suite.txManager)
 
 			suite.orderRepo.EXPECT().GetByID(suite.ctx, suite.orderID, true).
 				Return(order, nil).Once()
