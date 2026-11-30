@@ -11,7 +11,7 @@ import (
 )
 
 type orderItemRepository struct {
-	db database.Provider
+	BaseRepository[models.OrderItem]
 }
 
 func NewOrderItemRepository(db database.Provider) *orderItemRepository {
@@ -31,7 +31,7 @@ func (o *orderItemRepository) Upsert(ctx context.Context, orderItem *models.Orde
 	return repository.HandleError(err)
 }
 
-func (o *orderItemRepository) RemoveItem(ctx context.Context, orderID uuid.UUID, itemID uuid.UUID) error {
+func (o *orderItemRepository) Remove(ctx context.Context, orderID uuid.UUID, itemID uuid.UUID) error {
 	db := o.db.GetDB(ctx)
 
 	result := db.Where("id = ? AND order_id = ?", itemID, orderID).

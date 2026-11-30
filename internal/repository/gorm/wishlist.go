@@ -11,42 +11,13 @@ import (
 )
 
 type wishlistRepository struct {
-	db database.Provider
+	BaseRepository[models.Wishlist]
 }
 
 func NewWishlistRepository(db database.Provider) *wishlistRepository {
 	return &wishlistRepository{
 		db: db,
 	}
-}
-
-func (w *wishlistRepository) Create(ctx context.Context, wishlist *models.Wishlist) error {
-	db := w.db.GetDB(ctx)
-
-	err := db.Create(wishlist).Error
-	return repository.HandleError(err)
-}
-
-func (w *wishlistRepository) Update(ctx context.Context, wishlist *models.Wishlist) error {
-	db := w.db.GetDB(ctx)
-
-	err := db.Select("*").Updates(wishlist).Error
-	return repository.HandleError(err)
-}
-
-func (w *wishlistRepository) Delete(ctx context.Context, id uuid.UUID) error {
-	db := w.db.GetDB(ctx)
-
-	result := db.Delete(&models.Wishlist{}, id)
-	if result.Error != nil {
-		return repository.HandleError(result.Error)
-	}
-
-	if result.RowsAffected == 0 {
-		return repository.ErrRecordNotFound
-	}
-
-	return nil
 }
 
 func (w *wishlistRepository) GetByID(ctx context.Context, id uuid.UUID, preload bool) (*models.Wishlist, error) {

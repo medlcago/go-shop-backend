@@ -48,12 +48,12 @@ func (_m *MockWishlistItemRepository) EXPECT() *MockWishlistItemRepository_Expec
 	return &MockWishlistItemRepository_Expecter{mock: &_m.Mock}
 }
 
-// AddItem provides a mock function for the type MockWishlistItemRepository
-func (_mock *MockWishlistItemRepository) AddItem(ctx context.Context, item *models.WishlistItem) error {
+// Create provides a mock function for the type MockWishlistItemRepository
+func (_mock *MockWishlistItemRepository) Create(ctx context.Context, item *models.WishlistItem) error {
 	ret := _mock.Called(ctx, item)
 
 	if len(ret) == 0 {
-		panic("no return value specified for AddItem")
+		panic("no return value specified for Create")
 	}
 
 	var r0 error
@@ -65,19 +65,19 @@ func (_mock *MockWishlistItemRepository) AddItem(ctx context.Context, item *mode
 	return r0
 }
 
-// MockWishlistItemRepository_AddItem_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AddItem'
-type MockWishlistItemRepository_AddItem_Call struct {
+// MockWishlistItemRepository_Create_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Create'
+type MockWishlistItemRepository_Create_Call struct {
 	*mock.Call
 }
 
-// AddItem is a helper method to define mock.On call
+// Create is a helper method to define mock.On call
 //   - ctx context.Context
 //   - item *models.WishlistItem
-func (_e *MockWishlistItemRepository_Expecter) AddItem(ctx any, item any) *MockWishlistItemRepository_AddItem_Call {
-	return &MockWishlistItemRepository_AddItem_Call{Call: _e.mock.On("AddItem", ctx, item)}
+func (_e *MockWishlistItemRepository_Expecter) Create(ctx any, item any) *MockWishlistItemRepository_Create_Call {
+	return &MockWishlistItemRepository_Create_Call{Call: _e.mock.On("Create", ctx, item)}
 }
 
-func (_c *MockWishlistItemRepository_AddItem_Call) Run(run func(ctx context.Context, item *models.WishlistItem)) *MockWishlistItemRepository_AddItem_Call {
+func (_c *MockWishlistItemRepository_Create_Call) Run(run func(ctx context.Context, item *models.WishlistItem)) *MockWishlistItemRepository_Create_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -95,12 +95,12 @@ func (_c *MockWishlistItemRepository_AddItem_Call) Run(run func(ctx context.Cont
 	return _c
 }
 
-func (_c *MockWishlistItemRepository_AddItem_Call) Return(err error) *MockWishlistItemRepository_AddItem_Call {
+func (_c *MockWishlistItemRepository_Create_Call) Return(err error) *MockWishlistItemRepository_Create_Call {
 	_c.Call.Return(err)
 	return _c
 }
 
-func (_c *MockWishlistItemRepository_AddItem_Call) RunAndReturn(run func(ctx context.Context, item *models.WishlistItem) error) *MockWishlistItemRepository_AddItem_Call {
+func (_c *MockWishlistItemRepository_Create_Call) RunAndReturn(run func(ctx context.Context, item *models.WishlistItem) error) *MockWishlistItemRepository_Create_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -314,36 +314,36 @@ func (_c *MockWishlistItemRepository_RemoveItem_Call) RunAndReturn(run func(ctx 
 	return _c
 }
 
-// UpdateItem provides a mock function for the type MockWishlistItemRepository
-func (_mock *MockWishlistItemRepository) UpdateItem(ctx context.Context, wishlistItem *models.WishlistItem) error {
-	ret := _mock.Called(ctx, wishlistItem)
+// Update provides a mock function for the type MockWishlistItemRepository
+func (_mock *MockWishlistItemRepository) Update(ctx context.Context, item *models.WishlistItem) error {
+	ret := _mock.Called(ctx, item)
 
 	if len(ret) == 0 {
-		panic("no return value specified for UpdateItem")
+		panic("no return value specified for Update")
 	}
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *models.WishlistItem) error); ok {
-		r0 = returnFunc(ctx, wishlistItem)
+		r0 = returnFunc(ctx, item)
 	} else {
 		r0 = ret.Error(0)
 	}
 	return r0
 }
 
-// MockWishlistItemRepository_UpdateItem_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateItem'
-type MockWishlistItemRepository_UpdateItem_Call struct {
+// MockWishlistItemRepository_Update_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Update'
+type MockWishlistItemRepository_Update_Call struct {
 	*mock.Call
 }
 
-// UpdateItem is a helper method to define mock.On call
+// Update is a helper method to define mock.On call
 //   - ctx context.Context
-//   - wishlistItem *models.WishlistItem
-func (_e *MockWishlistItemRepository_Expecter) UpdateItem(ctx any, wishlistItem any) *MockWishlistItemRepository_UpdateItem_Call {
-	return &MockWishlistItemRepository_UpdateItem_Call{Call: _e.mock.On("UpdateItem", ctx, wishlistItem)}
+//   - item *models.WishlistItem
+func (_e *MockWishlistItemRepository_Expecter) Update(ctx any, item any) *MockWishlistItemRepository_Update_Call {
+	return &MockWishlistItemRepository_Update_Call{Call: _e.mock.On("Update", ctx, item)}
 }
 
-func (_c *MockWishlistItemRepository_UpdateItem_Call) Run(run func(ctx context.Context, wishlistItem *models.WishlistItem)) *MockWishlistItemRepository_UpdateItem_Call {
+func (_c *MockWishlistItemRepository_Update_Call) Run(run func(ctx context.Context, item *models.WishlistItem)) *MockWishlistItemRepository_Update_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -361,12 +361,12 @@ func (_c *MockWishlistItemRepository_UpdateItem_Call) Run(run func(ctx context.C
 	return _c
 }
 
-func (_c *MockWishlistItemRepository_UpdateItem_Call) Return(err error) *MockWishlistItemRepository_UpdateItem_Call {
+func (_c *MockWishlistItemRepository_Update_Call) Return(err error) *MockWishlistItemRepository_Update_Call {
 	_c.Call.Return(err)
 	return _c
 }
 
-func (_c *MockWishlistItemRepository_UpdateItem_Call) RunAndReturn(run func(ctx context.Context, wishlistItem *models.WishlistItem) error) *MockWishlistItemRepository_UpdateItem_Call {
+func (_c *MockWishlistItemRepository_Update_Call) RunAndReturn(run func(ctx context.Context, item *models.WishlistItem) error) *MockWishlistItemRepository_Update_Call {
 	_c.Call.Return(run)
 	return _c
 }

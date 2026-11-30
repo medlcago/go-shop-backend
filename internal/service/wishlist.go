@@ -249,7 +249,7 @@ func (w *wishlistService) AddItem(
 		Priority:   req.Priority,
 	}
 
-	if err := w.wishlistItemRepo.AddItem(ctx, item); err != nil {
+	if err := w.wishlistItemRepo.Create(ctx, item); err != nil {
 		return nil, apperror.Wrap(op, err)
 	}
 
@@ -286,7 +286,7 @@ func (w *wishlistService) UpdateItem(
 
 	applyWishlistItemUpdates(item, req)
 
-	if err := w.wishlistItemRepo.UpdateItem(ctx, item); err != nil {
+	if err := w.wishlistItemRepo.Update(ctx, item); err != nil {
 		return nil, apperror.Wrap(op, err)
 	}
 

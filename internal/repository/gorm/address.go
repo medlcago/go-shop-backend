@@ -10,20 +10,13 @@ import (
 )
 
 type addressRepository struct {
-	db database.Provider
+	BaseRepository[models.Address]
 }
 
 func NewAddressRepository(db database.Provider) *addressRepository {
 	return &addressRepository{
 		db: db,
 	}
-}
-
-func (a *addressRepository) Create(ctx context.Context, address *models.Address) error {
-	db := a.db.GetDB(ctx)
-
-	err := db.Create(address).Error
-	return repository.HandleError(err)
 }
 
 func (a *addressRepository) GetByUser(ctx context.Context, id uuid.UUID, userID uuid.UUID) (*models.Address, error) {

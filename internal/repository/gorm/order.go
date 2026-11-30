@@ -9,30 +9,17 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type orderRepository struct {
-	db database.Provider
+	BaseRepository[models.Order]
 }
 
 func NewOrderRepository(db database.Provider) *orderRepository {
 	return &orderRepository{
 		db: db,
 	}
-}
-
-func (o *orderRepository) Create(ctx context.Context, order *models.Order) error {
-	db := o.db.GetDB(ctx)
-
-	err := db.Create(order).Error
-	return repository.HandleError(err)
-}
-
-func (o *orderRepository) Update(ctx context.Context, order *models.Order) error {
-	db := o.db.GetDB(ctx)
-
-	err := db.Select("*").Updates(order).Error
-	return repository.HandleError(err)
 }
 
 func (o *orderRepository) GetByID(ctx context.Context, id uuid.UUID, preload bool) (*models.Order, error) {
@@ -46,8 +33,11 @@ func (o *orderRepository) GetByOwner(
 	sessionID uuid.UUID,
 	preload bool,
 ) (*models.Order, error) {
-	db := o.db.GetDB(ctx).Where("id = ?", orderID).Scopes(scopes.OrderOwner(userID, sessionID))
-	return findOrder(db, preload)
+	return findOrder(o.byOwner(ctx, orderID, userID, sessionID), preload)
+}
+
+func (o *orderRepository) byOwner(ctx context.Context, orderID uuid.UUID, userID *uuid.UUID, sessionID uuid.UUID) *gorm.DB {
+	return o.db.GetDB(ctx).Where("id = ?", orderID).Scopes(scopes.OrderOwner(userID, sessionID))
 }
 
 func findOrder(db *gorm.DB, preload bool) (*models.Order, error) {

@@ -10,20 +10,13 @@ import (
 )
 
 type userPromocodeUsageRepository struct {
-	db database.Provider
+	BaseRepository[models.UserPromocodeUsage]
 }
 
 func NewUserPromocodeUsageRepository(db database.Provider) *userPromocodeUsageRepository {
 	return &userPromocodeUsageRepository{
 		db: db,
 	}
-}
-
-func (u *userPromocodeUsageRepository) Create(ctx context.Context, userPromoUsage *models.UserPromocodeUsage) error {
-	db := u.db.GetDB(ctx)
-
-	err := db.Create(userPromoUsage).Error
-	return repository.HandleError(err)
 }
 
 func (u *userPromocodeUsageRepository) IsUsedByUser(ctx context.Context, userID uuid.UUID, promocodeID uuid.UUID) (bool, error) {

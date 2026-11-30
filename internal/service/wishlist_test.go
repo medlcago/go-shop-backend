@@ -539,7 +539,7 @@ func (suite *WishlistServiceTestSuite) TestAddItem_Success() {
 	suite.productRepo.EXPECT().Exists(suite.ctx, req.ProductID).
 		Return(true, nil).Once()
 
-	suite.wishlistItemRepo.EXPECT().AddItem(suite.ctx, mock.MatchedBy(func(item *models.WishlistItem) bool {
+	suite.wishlistItemRepo.EXPECT().Create(suite.ctx, mock.MatchedBy(func(item *models.WishlistItem) bool {
 		return item.WishlistID == suite.wishlistID &&
 			item.ProductID == req.ProductID &&
 			item.Note == req.Note &&
@@ -683,7 +683,7 @@ func (suite *WishlistServiceTestSuite) TestUpdateItem_Success() {
 	suite.wishlistItemRepo.EXPECT().GetItem(suite.ctx, suite.wishlistID, suite.itemID).
 		Return(item, nil).Once()
 
-	suite.wishlistItemRepo.EXPECT().UpdateItem(suite.ctx, item).
+	suite.wishlistItemRepo.EXPECT().Update(suite.ctx, item).
 		Return(nil).Once()
 
 	suite.wishlistRepo.EXPECT().GetByID(suite.ctx, suite.wishlistID, true).

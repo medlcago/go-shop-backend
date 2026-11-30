@@ -105,12 +105,12 @@ func (_c *MockOrderItemRepository_Clear_Call) RunAndReturn(run func(ctx context.
 	return _c
 }
 
-// RemoveItem provides a mock function for the type MockOrderItemRepository
-func (_mock *MockOrderItemRepository) RemoveItem(ctx context.Context, orderID uuid.UUID, itemID uuid.UUID) error {
+// Remove provides a mock function for the type MockOrderItemRepository
+func (_mock *MockOrderItemRepository) Remove(ctx context.Context, orderID uuid.UUID, itemID uuid.UUID) error {
 	ret := _mock.Called(ctx, orderID, itemID)
 
 	if len(ret) == 0 {
-		panic("no return value specified for RemoveItem")
+		panic("no return value specified for Remove")
 	}
 
 	var r0 error
@@ -122,20 +122,20 @@ func (_mock *MockOrderItemRepository) RemoveItem(ctx context.Context, orderID uu
 	return r0
 }
 
-// MockOrderItemRepository_RemoveItem_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RemoveItem'
-type MockOrderItemRepository_RemoveItem_Call struct {
+// MockOrderItemRepository_Remove_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Remove'
+type MockOrderItemRepository_Remove_Call struct {
 	*mock.Call
 }
 
-// RemoveItem is a helper method to define mock.On call
+// Remove is a helper method to define mock.On call
 //   - ctx context.Context
 //   - orderID uuid.UUID
 //   - itemID uuid.UUID
-func (_e *MockOrderItemRepository_Expecter) RemoveItem(ctx any, orderID any, itemID any) *MockOrderItemRepository_RemoveItem_Call {
-	return &MockOrderItemRepository_RemoveItem_Call{Call: _e.mock.On("RemoveItem", ctx, orderID, itemID)}
+func (_e *MockOrderItemRepository_Expecter) Remove(ctx any, orderID any, itemID any) *MockOrderItemRepository_Remove_Call {
+	return &MockOrderItemRepository_Remove_Call{Call: _e.mock.On("Remove", ctx, orderID, itemID)}
 }
 
-func (_c *MockOrderItemRepository_RemoveItem_Call) Run(run func(ctx context.Context, orderID uuid.UUID, itemID uuid.UUID)) *MockOrderItemRepository_RemoveItem_Call {
+func (_c *MockOrderItemRepository_Remove_Call) Run(run func(ctx context.Context, orderID uuid.UUID, itemID uuid.UUID)) *MockOrderItemRepository_Remove_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -158,12 +158,12 @@ func (_c *MockOrderItemRepository_RemoveItem_Call) Run(run func(ctx context.Cont
 	return _c
 }
 
-func (_c *MockOrderItemRepository_RemoveItem_Call) Return(err error) *MockOrderItemRepository_RemoveItem_Call {
+func (_c *MockOrderItemRepository_Remove_Call) Return(err error) *MockOrderItemRepository_Remove_Call {
 	_c.Call.Return(err)
 	return _c
 }
 
-func (_c *MockOrderItemRepository_RemoveItem_Call) RunAndReturn(run func(ctx context.Context, orderID uuid.UUID, itemID uuid.UUID) error) *MockOrderItemRepository_RemoveItem_Call {
+func (_c *MockOrderItemRepository_Remove_Call) RunAndReturn(run func(ctx context.Context, orderID uuid.UUID, itemID uuid.UUID) error) *MockOrderItemRepository_Remove_Call {
 	_c.Call.Return(run)
 	return _c
 }

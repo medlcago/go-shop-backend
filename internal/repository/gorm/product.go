@@ -14,7 +14,7 @@ import (
 )
 
 type productRepository struct {
-	db database.Provider
+	BaseRepository[models.Product]
 }
 
 func NewProductRepository(db database.Provider) *productRepository {
@@ -74,20 +74,6 @@ func (p *productRepository) ListProducts(ctx context.Context, filter repository.
 	}
 
 	return products, total, nil
-}
-
-func (p *productRepository) Create(ctx context.Context, product *models.Product) error {
-	db := p.db.GetDB(ctx)
-
-	err := db.Create(product).Error
-	return repository.HandleError(err)
-}
-
-func (p *productRepository) Update(ctx context.Context, product *models.Product) error {
-	db := p.db.GetDB(ctx)
-
-	err := db.Select("*").Updates(product).Error
-	return repository.HandleError(err)
 }
 
 func (p *productRepository) BulkUpsert(ctx context.Context, products []*models.Product) error {

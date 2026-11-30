@@ -9,7 +9,7 @@ import (
 )
 
 type categoryRepository struct {
-	db database.Provider
+	BaseRepository[models.Category]
 }
 
 func NewCategoryRepository(db database.Provider) *categoryRepository {

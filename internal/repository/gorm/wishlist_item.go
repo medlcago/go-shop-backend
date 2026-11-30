@@ -10,7 +10,7 @@ import (
 )
 
 type wishlistItemRepository struct {
-	db database.Provider
+	BaseRepository[models.WishlistItem]
 }
 
 func NewWishlistItemRepository(db database.Provider) *wishlistItemRepository {
@@ -31,20 +31,6 @@ func (w *wishlistItemRepository) GetItem(ctx context.Context, wishlistID uuid.UU
 	}
 
 	return &item, nil
-}
-
-func (w *wishlistItemRepository) AddItem(ctx context.Context, item *models.WishlistItem) error {
-	db := w.db.GetDB(ctx)
-
-	err := db.Create(item).Error
-	return repository.HandleError(err)
-}
-
-func (w *wishlistItemRepository) UpdateItem(ctx context.Context, wishlistItem *models.WishlistItem) error {
-	db := w.db.GetDB(ctx)
-
-	err := db.Select("*").Updates(wishlistItem).Error
-	return repository.HandleError(err)
 }
 
 func (w *wishlistItemRepository) RemoveItem(ctx context.Context, wishlistID uuid.UUID, itemID uuid.UUID) error {

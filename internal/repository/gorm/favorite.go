@@ -12,7 +12,7 @@ import (
 )
 
 type favoriteRepository struct {
-	db database.Provider
+	BaseRepository[models.Favorite]
 }
 
 func NewFavoriteRepository(db database.Provider) *favoriteRepository {

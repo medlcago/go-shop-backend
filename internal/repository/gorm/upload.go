@@ -10,20 +10,13 @@ import (
 )
 
 type uploadRepository struct {
-	db database.Provider
+	BaseRepository[models.Upload]
 }
 
 func NewUploadRepository(db database.Provider) *uploadRepository {
 	return &uploadRepository{
 		db: db,
 	}
-}
-
-func (u *uploadRepository) Create(ctx context.Context, req *models.Upload) error {
-	db := u.db.GetDB(ctx)
-
-	err := db.Create(req).Error
-	return repository.HandleError(err)
 }
 
 func (u *uploadRepository) ExistsByObjectKey(ctx context.Context, objectKey string) (bool, error) {
@@ -35,16 +28,6 @@ func (u *uploadRepository) ExistsByObjectKey(ctx context.Context, objectKey stri
 	}
 
 	return exists, nil
-}
-
-func (u *uploadRepository) DeleteByID(ctx context.Context, id uuid.UUID) error {
-	db := u.db.GetDB(ctx)
-
-	if err := db.Where("id = ?", id).Delete(&models.Upload{}).Error; err != nil {
-		return repository.HandleError(err)
-	}
-
-	return nil
 }
 
 func (u *uploadRepository) Count(ctx context.Context, entityType string, entityID uuid.UUID) (int64, error) {

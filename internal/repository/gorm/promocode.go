@@ -12,7 +12,7 @@ import (
 )
 
 type promoCodeRepository struct {
-	db database.Provider
+	BaseRepository[models.Promocode]
 }
 
 func NewPromoCodeRepository(db database.Provider) *promoCodeRepository {

@@ -10,20 +10,13 @@ import (
 )
 
 type userRepository struct {
-	db database.Provider
+	BaseRepository[models.User]
 }
 
 func NewUserRepository(db database.Provider) *userRepository {
 	return &userRepository{
 		db: db,
 	}
-}
-
-func (u *userRepository) Create(ctx context.Context, user *models.User) error {
-	db := u.db.GetDB(ctx)
-
-	err := db.Create(user).Error
-	return repository.HandleError(err)
 }
 
 func (u *userRepository) GetByID(ctx context.Context, id uuid.UUID, filter repository.GetUserFilter) (*models.User, error) {
@@ -65,12 +58,4 @@ func (u *userRepository) ExistsByEmail(ctx context.Context, email string) (bool,
 	}
 
 	return exists, nil
-
-}
-
-func (u *userRepository) Update(ctx context.Context, user *models.User) error {
-	db := u.db.GetDB(ctx)
-
-	err := db.Select("*").Updates(user).Error
-	return repository.HandleError(err)
 }

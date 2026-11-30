@@ -204,7 +204,7 @@ func (o *orderService) RemoveItem(
 			return nil, apperror.ErrInvalidOrderStatus
 		}
 
-		switch err := o.orderItemRepo.RemoveItem(ctx, orderID, itemID); {
+		switch err := o.orderItemRepo.Remove(ctx, orderID, itemID); {
 		case repository.IsRecordNotFound(err):
 			return nil, apperror.ErrItemNotFound
 		case err != nil:

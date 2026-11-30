@@ -33,7 +33,6 @@ type CategoryRepository interface {
 type UploadRepository interface {
 	Create(ctx context.Context, req *models.Upload) error
 	ExistsByObjectKey(ctx context.Context, objectKey string) (bool, error)
-	DeleteByID(ctx context.Context, id uuid.UUID) error
 	Count(ctx context.Context, entityType string, entityID uuid.UUID) (int64, error)
 }
 
@@ -48,7 +47,7 @@ type OrderRepository interface {
 
 type OrderItemRepository interface {
 	Upsert(ctx context.Context, orderItem *models.OrderItem) error
-	RemoveItem(ctx context.Context, orderID uuid.UUID, itemID uuid.UUID) error
+	Remove(ctx context.Context, orderID uuid.UUID, itemID uuid.UUID) error
 	Clear(ctx context.Context, orderID uuid.UUID) error
 }
 
@@ -63,8 +62,8 @@ type WishlistRepository interface {
 
 type WishlistItemRepository interface {
 	GetItem(ctx context.Context, wishlistID uuid.UUID, itemID uuid.UUID) (*models.WishlistItem, error)
-	AddItem(ctx context.Context, item *models.WishlistItem) error
-	UpdateItem(ctx context.Context, wishlistItem *models.WishlistItem) error
+	Create(ctx context.Context, item *models.WishlistItem) error
+	Update(ctx context.Context, item *models.WishlistItem) error
 	RemoveItem(ctx context.Context, wishlistID uuid.UUID, itemID uuid.UUID) error
 	ProductExistsInWishlist(ctx context.Context, wishlistID uuid.UUID, productID uuid.UUID) (bool, error)
 }

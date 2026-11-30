@@ -10,7 +10,7 @@ import (
 )
 
 type passkeyRepository struct {
-	db database.Provider
+	BaseRepository[models.PasskeyCredential]
 }
 
 func NewPasskeyRepository(db database.Provider) *passkeyRepository {
@@ -50,26 +50,6 @@ func (p *passkeyRepository) GetByUser(ctx context.Context, id uuid.UUID, userID 
 	}
 
 	return &passkey, nil
-}
-
-func (p *passkeyRepository) Create(ctx context.Context, credential *models.PasskeyCredential) error {
-	db := p.db.GetDB(ctx)
-
-	if err := db.Create(&credential).Error; err != nil {
-		return repository.HandleError(err)
-	}
-
-	return nil
-}
-
-func (p *passkeyRepository) Update(ctx context.Context, credential *models.PasskeyCredential) error {
-	db := p.db.GetDB(ctx)
-
-	if err := db.Select("*").Updates(credential).Error; err != nil {
-		return repository.HandleError(err)
-	}
-
-	return nil
 }
 
 func (p *passkeyRepository) Delete(ctx context.Context, id uuid.UUID, userID uuid.UUID) error {

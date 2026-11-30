@@ -12,7 +12,7 @@ import (
 )
 
 type userPaymentMethodRepository struct {
-	db database.Provider
+	BaseRepository[models.UserPaymentMethod]
 }
 
 func NewUserPaymentMethodRepository(db database.Provider) *userPaymentMethodRepository {
