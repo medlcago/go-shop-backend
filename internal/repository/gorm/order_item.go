@@ -33,19 +33,7 @@ func (o *orderItemRepository) Upsert(ctx context.Context, orderItem *models.Orde
 
 func (o *orderItemRepository) Remove(ctx context.Context, orderID uuid.UUID, itemID uuid.UUID) error {
 	db := o.db.GetDB(ctx)
-
-	result := db.Where("id = ? AND order_id = ?", itemID, orderID).
-		Delete(&models.OrderItem{})
-
-	if result.Error != nil {
-		return repository.HandleError(result.Error)
-	}
-
-	if result.RowsAffected == 0 {
-		return repository.ErrRecordNotFound
-	}
-
-	return nil
+	return o.affected(db.Where("id = ? AND order_id = ?", itemID, orderID).Delete(&models.OrderItem{}))
 }
 
 func (o *orderItemRepository) Clear(ctx context.Context, orderID uuid.UUID) error {

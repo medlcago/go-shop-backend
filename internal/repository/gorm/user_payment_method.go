@@ -48,12 +48,10 @@ func (p *userPaymentMethodRepository) GetByProvider(ctx context.Context, id uuid
 	db := p.db.GetDB(ctx)
 
 	var paymentMethod models.UserPaymentMethod
-	if err := db.Where("id = ? AND user_id = ? AND provider = ?", id, userID, providerName).
-		First(&paymentMethod).Error; err != nil {
-		return nil, repository.HandleError(err)
-	}
+	err := db.Where("id = ? AND user_id = ? AND provider = ?", id, userID, providerName).
+		First(&paymentMethod).Error
 
-	return &paymentMethod, nil
+	return repository.Result(&paymentMethod, err)
 }
 
 func (p *userPaymentMethodRepository) GetListByUser(ctx context.Context, userID uuid.UUID) ([]*models.UserPaymentMethod, int64, error) {
@@ -91,13 +89,5 @@ func (p *userPaymentMethodRepository) Delete(ctx context.Context, id uuid.UUID, 
 	db := p.db.GetDB(ctx)
 
 	result := db.Where("id = ? AND user_id = ?", id, userID).Delete(&models.UserPaymentMethod{})
-	if result.Error != nil {
-		return repository.HandleError(result.Error)
-	}
-
-	if result.RowsAffected == 0 {
-		return repository.ErrRecordNotFound
-	}
-
-	return nil
+	return p.affected(result)
 }

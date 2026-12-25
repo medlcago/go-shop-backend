@@ -6,6 +6,7 @@ import (
 	"go-shop-backend/pkg/database"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
@@ -19,29 +20,22 @@ func (b *BaseRepository[T]) Create(ctx context.Context, model *T) error {
 
 func (b *BaseRepository[T]) Update(ctx context.Context, model *T) error {
 	db := b.db.GetDB(ctx)
-
-	result := db.Select("*").Omit(clause.Associations).Updates(model)
-	if result.Error != nil {
-		return repository.HandleError(result.Error)
-	}
-
-	if result.RowsAffected == 0 {
-		return repository.ErrRecordNotFound
-	}
-
-	return nil
+	return b.affected(db.Select("*").Omit(clause.Associations).Updates(model))
 }
 
 func (b *BaseRepository[T]) Delete(ctx context.Context, id uuid.UUID) error {
 	db := b.db.GetDB(ctx)
 	model := new(T)
+	return b.affected(db.Where("id = ?", id).Delete(model))
 
-	result := db.Where("id = ?", id).Delete(model)
-	if result.Error != nil {
-		return repository.HandleError(result.Error)
+}
+
+func (b *BaseRepository[T]) affected(db *gorm.DB) error {
+	if db.Error != nil {
+		return repository.HandleError(db.Error)
 	}
 
-	if result.RowsAffected == 0 {
+	if db.RowsAffected == 0 {
 		return repository.ErrRecordNotFound
 	}
 

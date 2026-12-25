@@ -35,11 +35,8 @@ func (p *productRepository) GetByID(ctx context.Context, id uuid.UUID, preload b
 	}
 
 	var product models.Product
-	if err := db.First(&product).Error; err != nil {
-		return nil, repository.HandleError(err)
-	}
-
-	return &product, nil
+	err := db.First(&product).Error
+	return repository.Result(&product, err)
 }
 
 func (p *productRepository) ListProducts(ctx context.Context, filter repository.ListProductFilter) ([]*models.Product, int64, error) {
@@ -62,7 +59,6 @@ func (p *productRepository) ListProducts(ctx context.Context, filter repository.
 	}
 
 	var products []*models.Product
-
 	if err := db.
 		Scopes(
 			scopes.Paginate(filter.Limit, filter.Offset),
@@ -91,24 +87,19 @@ func (p *productRepository) Exists(ctx context.Context, id uuid.UUID) (bool, err
 	db := p.db.GetDB(ctx)
 
 	var exists bool
-	if err := db.Raw("SELECT EXISTS(SELECT 1 FROM products WHERE id = ?)", id).Scan(&exists).Error; err != nil {
-		return false, repository.HandleError(err)
-	}
-
-	return exists, nil
+	err := db.Raw("SELECT EXISTS(SELECT 1 FROM products WHERE id = ?)", id).Scan(&exists).Error
+	return repository.Result(exists, err)
 }
 
 func (p *productRepository) GetByIDsForUpdate(ctx context.Context, ids []uuid.UUID) ([]*models.Product, error) {
 	db := p.db.GetDB(ctx)
 
 	var products []*models.Product
-	if err := db.Clauses(clause.Locking{Strength: clause.LockingStrengthUpdate}).
+	err := db.Clauses(clause.Locking{Strength: clause.LockingStrengthUpdate}).
 		Where("id IN (?)", ids).
-		Find(&products).Error; err != nil {
-		return nil, repository.HandleError(err)
-	}
+		Find(&products).Error
 
-	return products, nil
+	return repository.Result(products, err)
 }
 
 func (p *productRepository) Search(ctx context.Context, filter repository.SearchProductFilter) ([]*models.Product, int64, error) {

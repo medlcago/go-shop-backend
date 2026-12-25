@@ -24,11 +24,7 @@ func (a *addressRepository) GetByUser(ctx context.Context, id uuid.UUID, userID 
 
 	var address models.Address
 	err := db.Where("id = ? AND user_id = ?", id, userID).First(&address).Error
-	if err != nil {
-		return nil, repository.HandleError(err)
-	}
-
-	return &address, nil
+	return repository.Result(&address, err)
 }
 
 func (a *addressRepository) ListByUser(ctx context.Context, userID uuid.UUID) ([]*models.Address, error) {
@@ -36,38 +32,16 @@ func (a *addressRepository) ListByUser(ctx context.Context, userID uuid.UUID) ([
 
 	var addresses []*models.Address
 	err := db.Where("user_id = ?", userID).Find(&addresses).Error
-	if err != nil {
-		return nil, repository.HandleError(err)
-	}
-
-	return addresses, nil
-}
-
-func (a *addressRepository) Update(ctx context.Context, address *models.Address) error {
-	db := a.db.GetDB(ctx)
-
-	err := db.Select("*").Updates(address).Error
-	return repository.HandleError(err)
+	return repository.Result(addresses, err)
 }
 
 func (a *addressRepository) Delete(ctx context.Context, id uuid.UUID, userID uuid.UUID) error {
 	db := a.db.GetDB(ctx)
-
-	result := db.Where("id = ? AND user_id = ?", id, userID).Delete(&models.Address{})
-	if result.Error != nil {
-		return repository.HandleError(result.Error)
-	}
-
-	if result.RowsAffected == 0 {
-		return repository.ErrRecordNotFound
-	}
-
-	return nil
+	return a.affected(db.Where("id = ? AND user_id = ?", id, userID).Delete(&models.Address{}))
 }
 
 func (a *addressRepository) SetDefault(ctx context.Context, id uuid.UUID, userID uuid.UUID) error {
 	db := a.db.GetDB(ctx)
-
 	err := SetDefault[models.Address](db, id, userID)
 	return repository.HandleError(err)
 }

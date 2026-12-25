@@ -2,6 +2,8 @@ package gorm
 
 import (
 	"context"
+	"time"
+
 	"go-shop-backend/internal/models"
 	"go-shop-backend/internal/repository"
 	"go-shop-backend/pkg/database"
@@ -27,11 +29,8 @@ func (u *userRepository) GetByID(ctx context.Context, id uuid.UUID, filter repos
 	}
 
 	var user models.User
-	if err := db.First(&user, id).Error; err != nil {
-		return nil, repository.HandleError(err)
-	}
-
-	return &user, nil
+	err := db.First(&user, id).Error
+	return repository.Result(&user, err)
 }
 
 func (u *userRepository) GetByEmail(ctx context.Context, email string, filter repository.GetUserFilter) (*models.User, error) {
@@ -42,20 +41,17 @@ func (u *userRepository) GetByEmail(ctx context.Context, email string, filter re
 	}
 
 	var user models.User
-	if err := db.Where("email = ?", email).First(&user).Error; err != nil {
-		return nil, repository.HandleError(err)
-	}
-
-	return &user, nil
+	err := db.Where("email = ?", email).First(&user).Error
+	return repository.Result(&user, err)
 }
 
 func (u *userRepository) ExistsByEmail(ctx context.Context, email string) (bool, error) {
 	db := u.db.GetDB(ctx)
 
 	var exists bool
-	if err := db.Raw("SELECT EXISTS(SELECT 1 FROM users WHERE email = ?)", email).Scan(&exists).Error; err != nil {
-		return false, repository.HandleError(err)
-	}
+	err := db.Raw("SELECT EXISTS(SELECT 1 FROM users WHERE email = ?)", email).Scan(&exists).Error
+	return repository.Result(exists, err)
+}
 
 	return exists, nil
 }

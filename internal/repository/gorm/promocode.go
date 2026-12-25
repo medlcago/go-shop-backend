@@ -28,11 +28,7 @@ func findPromocode(db *gorm.DB, filter repository.GetPromocodeFilter) (*models.P
 
 	var promocode models.Promocode
 	err := db.First(&promocode).Error
-	if err != nil {
-		return nil, repository.HandleError(err)
-	}
-
-	return &promocode, nil
+	return repository.Result(&promocode, err)
 }
 
 func (p *promoCodeRepository) GetByCode(ctx context.Context, code string, filter repository.GetPromocodeFilter) (*models.Promocode, error) {
@@ -52,15 +48,7 @@ func (p *promoCodeRepository) IncrementUsedCount(ctx context.Context, id uuid.UU
 		Where("id = ?", id).
 		Update("used_count", gorm.Expr("used_count + ?", 1))
 
-	if result.Error != nil {
-		return repository.HandleError(result.Error)
-	}
-
-	if result.RowsAffected == 0 {
-		return repository.ErrRecordNotFound
-	}
-
-	return nil
+	return p.affected(result)
 }
 
 func (p *promoCodeRepository) DecrementUsedCount(ctx context.Context, id uuid.UUID) error {
@@ -70,13 +58,5 @@ func (p *promoCodeRepository) DecrementUsedCount(ctx context.Context, id uuid.UU
 		Where("id = ? AND used_count > 0", id).
 		Update("used_count", gorm.Expr("used_count - ?", 1))
 
-	if result.Error != nil {
-		return repository.HandleError(result.Error)
-	}
-
-	if result.RowsAffected == 0 {
-		return repository.ErrRecordNotFound
-	}
-
-	return nil
+	return p.affected(result)
 }

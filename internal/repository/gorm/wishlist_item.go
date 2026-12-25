@@ -26,11 +26,7 @@ func (w *wishlistItemRepository) GetItem(ctx context.Context, wishlistID uuid.UU
 	err := db.Where("id = ? AND wishlist_id = ?", itemID, wishlistID).
 		First(&item).Error
 
-	if err != nil {
-		return nil, repository.HandleError(err)
-	}
-
-	return &item, nil
+	return repository.Result(&item, err)
 }
 
 func (w *wishlistItemRepository) RemoveItem(ctx context.Context, wishlistID uuid.UUID, itemID uuid.UUID) error {
@@ -39,27 +35,17 @@ func (w *wishlistItemRepository) RemoveItem(ctx context.Context, wishlistID uuid
 	result := db.Where("id = ? AND wishlist_id = ?", itemID, wishlistID).
 		Delete(&models.WishlistItem{})
 
-	if result.Error != nil {
-		return repository.HandleError(result.Error)
-	}
-
-	if result.RowsAffected == 0 {
-		return repository.ErrRecordNotFound
-	}
-
-	return nil
+	return w.affected(result)
 }
 
 func (w *wishlistItemRepository) ProductExistsInWishlist(ctx context.Context, wishlistID uuid.UUID, productID uuid.UUID) (bool, error) {
 	db := w.db.GetDB(ctx)
 
 	var exists bool
-	if err := db.Raw(
+	err := db.Raw(
 		"SELECT EXISTS(SELECT 1 FROM wishlist_items WHERE wishlist_id = ? AND product_id = ?)",
 		wishlistID, productID,
-	).Scan(&exists).Error; err != nil {
-		return false, repository.HandleError(err)
-	}
+	).Scan(&exists).Error
 
-	return exists, nil
+	return repository.Result(exists, err)
 }

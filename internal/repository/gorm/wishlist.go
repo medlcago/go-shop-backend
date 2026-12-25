@@ -30,11 +30,8 @@ func (w *wishlistRepository) GetByID(ctx context.Context, id uuid.UUID, preload 
 	}
 
 	var wishlist models.Wishlist
-	if err := db.First(&wishlist, id).Error; err != nil {
-		return nil, repository.HandleError(err)
-	}
-
-	return &wishlist, nil
+	err := db.First(&wishlist, id).Error
+	return repository.Result(&wishlist, err)
 }
 
 func (w *wishlistRepository) GetByShareToken(ctx context.Context, token string, preload bool) (*models.Wishlist, error) {
@@ -49,11 +46,8 @@ func (w *wishlistRepository) GetByShareToken(ctx context.Context, token string, 
 	db = db.Where("share_token = ?", token)
 
 	var wishlist models.Wishlist
-	if err := db.First(&wishlist).Error; err != nil {
-		return nil, repository.HandleError(err)
-	}
-
-	return &wishlist, nil
+	err := db.First(&wishlist).Error
+	return repository.Result(&wishlist, err)
 }
 
 func (w *wishlistRepository) GetListByUser(ctx context.Context, userID uuid.UUID, filter repository.ListWishlistFilter) ([]*models.Wishlist, int64, error) {

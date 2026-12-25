@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
 	"gorm.io/gorm"
 )
@@ -25,8 +26,13 @@ func TestHandleError(t *testing.T) {
 			want: nil,
 		},
 		{
-			name: "record not found",
+			name: "gorm record not found",
 			err:  gorm.ErrRecordNotFound,
+			want: ErrRecordNotFound,
+		},
+		{
+			name: "redis record not found",
+			err:  redis.Nil,
 			want: ErrRecordNotFound,
 		},
 		{

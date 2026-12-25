@@ -27,7 +27,7 @@ func (o *orderRepository) AttachPayment(ctx context.Context, orderID uuid.UUID, 
 		Where("id = ? AND status = ? AND payment_id IS NULL AND provider_name IS NULL", orderID, models.OrderStatusPending).
 		Updates(map[string]any{"payment_id": paymentID, "provider_name": providerName})
 
-	return result.RowsAffected == 1, repository.HandleError(result.Error)
+	return repository.Result(result.RowsAffected == 1, result.Error)
 }
 
 func (o *orderRepository) GetByID(ctx context.Context, id uuid.UUID, preload bool) (*models.Order, error) {
@@ -70,11 +70,8 @@ func findOrder(db *gorm.DB, preload bool) (*models.Order, error) {
 	}
 
 	var order models.Order
-	if err := db.First(&order).Error; err != nil {
-		return nil, repository.HandleError(err)
-	}
-
-	return &order, nil
+	err := db.First(&order).Error
+	return repository.Result(&order, err)
 }
 
 func (o *orderRepository) GetListByOwner(

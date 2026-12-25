@@ -89,15 +89,5 @@ func (f *favoriteRepository) Exists(ctx context.Context, productID uuid.UUID, us
 
 func (f *favoriteRepository) Remove(ctx context.Context, productID uuid.UUID, userID uuid.UUID) error {
 	db := f.db.GetDB(ctx)
-
-	result := db.Where("user_id = ? AND product_id = ?", userID, productID).Delete(&models.Favorite{})
-	if result.Error != nil {
-		return repository.HandleError(result.Error)
-	}
-
-	if result.RowsAffected == 0 {
-		return repository.ErrRecordNotFound
-	}
-
-	return nil
+	return f.affected(db.Where("user_id = ? AND product_id = ?", userID, productID).Delete(&models.Favorite{}))
 }

@@ -23,47 +23,27 @@ func (p *passkeyRepository) GetListByUser(ctx context.Context, userID uuid.UUID)
 	db := p.db.GetDB(ctx)
 
 	var passkeys []models.PasskeyCredential
-	if err := db.Where("user_id = ?", userID).Find(&passkeys).Error; err != nil {
-		return nil, repository.HandleError(err)
-	}
-
-	return passkeys, nil
+	err := db.Where("user_id = ?", userID).Find(&passkeys).Error
+	return repository.Result(passkeys, err)
 }
 
 func (p *passkeyRepository) GetByCredentialID(ctx context.Context, credentialID []byte) (*models.PasskeyCredential, error) {
 	db := p.db.GetDB(ctx)
 
 	var passkey models.PasskeyCredential
-	if err := db.Where("credential_id = ?", credentialID).First(&passkey).Error; err != nil {
-		return nil, repository.HandleError(err)
-	}
-
-	return &passkey, nil
+	err := db.Where("credential_id = ?", credentialID).First(&passkey).Error
+	return repository.Result(&passkey, err)
 }
 
 func (p *passkeyRepository) GetByUser(ctx context.Context, id uuid.UUID, userID uuid.UUID) (*models.PasskeyCredential, error) {
 	db := p.db.GetDB(ctx)
 
 	var passkey models.PasskeyCredential
-	if err := db.Where("id = ? AND user_id = ?", id, userID).First(&passkey).Error; err != nil {
-		return nil, repository.HandleError(err)
-	}
-
-	return &passkey, nil
+	err := db.Where("id = ? AND user_id = ?", id, userID).First(&passkey).Error
+	return repository.Result(&passkey, err)
 }
 
 func (p *passkeyRepository) Delete(ctx context.Context, id uuid.UUID, userID uuid.UUID) error {
 	db := p.db.GetDB(ctx)
-
-	result := db.Where("id = ? AND user_id = ?", id, userID).Delete(&models.PasskeyCredential{})
-
-	if result.Error != nil {
-		return repository.HandleError(result.Error)
-	}
-
-	if result.RowsAffected == 0 {
-		return repository.ErrRecordNotFound
-	}
-
-	return nil
+	return p.affected(db.Where("id = ? AND user_id = ?", id, userID).Delete(&models.PasskeyCredential{}))
 }

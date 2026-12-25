@@ -28,11 +28,7 @@ func (u *userPromocodeUsageRepository) IsUsedByUser(ctx context.Context, userID 
 
 	var exists bool
 	err := db.Raw("SELECT EXISTS (?)", usage).Scan(&exists).Error
-	if err != nil {
-		return false, repository.HandleError(err)
-	}
-
-	return exists, nil
+	return repository.Result(exists, err)
 }
 
 func (u *userPromocodeUsageRepository) DeleteByOrderAndPromocode(ctx context.Context, orderID uuid.UUID, promocodeID uuid.UUID) error {
@@ -42,13 +38,5 @@ func (u *userPromocodeUsageRepository) DeleteByOrderAndPromocode(ctx context.Con
 		Where("order_id = ? AND promocode_id = ?", orderID, promocodeID).
 		Delete(&models.UserPromocodeUsage{})
 
-	if result.Error != nil {
-		return repository.HandleError(result.Error)
-	}
-
-	if result.RowsAffected == 0 {
-		return repository.ErrRecordNotFound
-	}
-
-	return nil
+	return u.affected(result)
 }
