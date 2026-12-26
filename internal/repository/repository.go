@@ -2,6 +2,8 @@ package repository
 
 import (
 	"context"
+	"time"
+
 	"go-shop-backend/internal/models"
 
 	"github.com/google/uuid"
@@ -13,6 +15,7 @@ type UserRepository interface {
 	GetByEmail(ctx context.Context, email string, filter GetUserFilter) (*models.User, error)
 	ExistsByEmail(ctx context.Context, email string) (bool, error)
 	Update(ctx context.Context, user *models.User) error
+	MarkEmailConfirmed(ctx context.Context, userID uuid.UUID, confirmedAt time.Time) (bool, error)
 }
 
 type ProductRepository interface {
@@ -115,4 +118,27 @@ type UserPromocodeUsageRepository interface {
 	Create(ctx context.Context, userPromoUsage *models.UserPromocodeUsage) error
 	IsUsedByUser(ctx context.Context, userID uuid.UUID, promocodeID uuid.UUID) (bool, error)
 	DeleteByOrderAndPromocode(ctx context.Context, orderID uuid.UUID, promocodeID uuid.UUID) error
+}
+
+type EmailConfirmationCodeRepository interface {
+	CreateIfAbsent(
+		ctx context.Context,
+		userID uuid.UUID,
+		code string,
+		ttl time.Duration,
+	) (bool, error)
+
+	Get(ctx context.Context, userID uuid.UUID) (string, error)
+
+	DeleteIfMatches(ctx context.Context, userID uuid.UUID, code string) error
+}
+
+type TokenRevocationRepository interface {
+	// Revoke returns false when the token is expired or already revoked.
+	Revoke(
+		ctx context.Context,
+		tokenID string,
+		tokenType string,
+		expiresAt time.Time,
+	) (bool, error)
 }

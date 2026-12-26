@@ -1,8 +1,8 @@
 package service
 
 import (
+	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"go-shop-backend/internal/dto"
@@ -10,8 +10,8 @@ import (
 	"go-shop-backend/internal/repository"
 	"go-shop-backend/internal/tasks"
 	"go-shop-backend/pkg/apperror"
-	"go-shop-backend/pkg/cache"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/mock"
 )
 
@@ -23,16 +23,17 @@ func (suite *UserServiceTestSuite) TestSendEmailConfirmationCode_Success() {
 		Email: "test@example.com",
 	}
 
-	cacheKey := emailConfirmationCacheKey(suite.userID)
+	var code string
 
 	suite.userRepo.EXPECT().GetByID(suite.ctx, suite.userID, repository.GetUserFilter{IncludeDeleted: false}).
 		Return(user, nil).Once()
 
-	suite.cache.EXPECT().SetNX(suite.ctx, cacheKey, mock.AnythingOfType("string"), suite.userEmailConfig.EmailConfirmationCodeTTL).
+	suite.emailConfirmationCodeRepo.EXPECT().CreateIfAbsent(suite.ctx, suite.userID, mock.AnythingOfType("string"), suite.userEmailConfig.ConfirmationCodeTTL).
+		Run(func(_ context.Context, _ uuid.UUID, generated string, _ time.Duration) { code = generated }).
 		Return(true, nil).Once()
 
 	suite.notificationTask.EXPECT().SendEmailConfirmationCode(suite.ctx, mock.MatchedBy(func(payload tasks.SendEmailConfirmationCodePayload) bool {
-		return payload.Email == user.Email && payload.Code != ""
+		return payload.Email == user.Email && payload.Code == code && code != ""
 	})).
 		Return(nil).Once()
 
@@ -40,7 +41,7 @@ func (suite *UserServiceTestSuite) TestSendEmailConfirmationCode_Success() {
 
 	suite.NoError(err)
 	suite.NotNil(response)
-	suite.Equal(response.ExpiresIn, int(suite.userEmailConfig.EmailConfirmationCodeTTL.Seconds()))
+	suite.Equal(response.ExpiresIn, int(suite.userEmailConfig.ConfirmationCodeTTL.Seconds()))
 }
 
 func (suite *UserServiceTestSuite) TestSendEmailConfirmationCode_EmailConfirmationCodeAlreadySent() {
@@ -49,12 +50,10 @@ func (suite *UserServiceTestSuite) TestSendEmailConfirmationCode_EmailConfirmati
 		Email: "test@example.com",
 	}
 
-	cacheKey := emailConfirmationCacheKey(suite.userID)
-
 	suite.userRepo.EXPECT().GetByID(suite.ctx, suite.userID, repository.GetUserFilter{IncludeDeleted: false}).
 		Return(user, nil).Once()
 
-	suite.cache.EXPECT().SetNX(suite.ctx, cacheKey, mock.AnythingOfType("string"), suite.userEmailConfig.EmailConfirmationCodeTTL).
+	suite.emailConfirmationCodeRepo.EXPECT().CreateIfAbsent(suite.ctx, suite.userID, mock.AnythingOfType("string"), suite.userEmailConfig.ConfirmationCodeTTL).
 		Return(false, nil).Once()
 
 	response, err := suite.userService.SendEmailConfirmationCode(suite.ctx, suite.userID)
@@ -105,6 +104,46 @@ func (suite *UserServiceTestSuite) TestSendEmailConfirmationCode_InternalError()
 	suite.ErrorContains(err, "userService.SendEmailConfirmationCode")
 }
 
+func (suite *UserServiceTestSuite) TestSendEmailConfirmationCode_QueueError() {
+	for _, tt := range []struct {
+		name       string
+		err        error
+		deleteCode bool
+	}{
+		{name: "not submitted", err: tasks.ErrEmailConfirmationNotQueued, deleteCode: true},
+		{name: "submission unknown", err: context.DeadlineExceeded},
+	} {
+		suite.Run(tt.name, func() {
+			user := &models.User{ID: suite.userID, Email: "test@example.com"}
+			var code string
+
+			suite.userRepo.EXPECT().GetByID(suite.ctx, suite.userID, repository.GetUserFilter{}).
+				Return(user, nil).Once()
+
+			suite.emailConfirmationCodeRepo.EXPECT().
+				CreateIfAbsent(suite.ctx, suite.userID, mock.AnythingOfType("string"), suite.userEmailConfig.ConfirmationCodeTTL).
+				Run(func(_ context.Context, _ uuid.UUID, generated string, _ time.Duration) { code = generated }).
+				Return(true, nil).Once()
+
+			suite.notificationTask.EXPECT().SendEmailConfirmationCode(suite.ctx, mock.MatchedBy(func(payload tasks.SendEmailConfirmationCodePayload) bool {
+				return payload.Email == user.Email && payload.Code == code && code != ""
+			})).Return(tt.err).Once()
+
+			if tt.deleteCode {
+				suite.emailConfirmationCodeRepo.EXPECT().DeleteIfMatches(mock.Anything, suite.userID, mock.MatchedBy(func(input string) bool {
+					return input == code && code != ""
+				})).Return(nil).Once()
+			}
+
+			response, err := suite.userService.SendEmailConfirmationCode(suite.ctx, suite.userID)
+
+			suite.Nil(response)
+			suite.ErrorIs(err, tt.err)
+			suite.ErrorContains(err, "userService.SendEmailConfirmationCode")
+		})
+	}
+}
+
 // ==================== ConfirmEmail Tests ====================
 
 func (suite *UserServiceTestSuite) TestConfirmEmail_Success() {
@@ -117,29 +156,28 @@ func (suite *UserServiceTestSuite) TestConfirmEmail_Success() {
 		Email: "test@example.com",
 	}
 
-	cacheKey := fmt.Sprintf("email_confirmation:%s", suite.userID)
-
 	suite.userRepo.EXPECT().GetByID(suite.ctx, suite.userID, repository.GetUserFilter{IncludeDeleted: false}).
 		Return(user, nil).Once()
 
-	suite.cache.EXPECT().Get(suite.ctx, cacheKey).
+	getCode := suite.emailConfirmationCodeRepo.EXPECT().Get(suite.ctx, suite.userID).
 		Return(req.Code, nil).Once()
 
-	suite.cache.EXPECT().Delete(suite.ctx, cacheKey).
+	var confirmedAt time.Time
+	markConfirmed := suite.userRepo.EXPECT().MarkEmailConfirmed(suite.ctx, suite.userID, mock.AnythingOfType("time.Time")).
+		Run(func(_ context.Context, _ uuid.UUID, timestamp time.Time) { confirmedAt = timestamp }).
+		Return(true, nil).Once()
+
+	deleteCode := suite.emailConfirmationCodeRepo.EXPECT().DeleteIfMatches(mock.Anything, suite.userID, req.Code).
 		Return(nil).Once()
 
-	suite.userRepo.EXPECT().Update(suite.ctx, mock.MatchedBy(func(user *models.User) bool {
-		return user.EmailConfirmed()
-	})).
-		Return(nil).Once()
+	mock.InOrder(getCode, markConfirmed, deleteCode)
 
 	response, err := suite.userService.ConfirmEmail(suite.ctx, suite.userID, req)
 
 	suite.NoError(err)
 	suite.NotNil(response)
 	suite.True(response.OK)
-	suite.NotNil(user.EmailConfirmedAt)
-	suite.Equal(user.EmailConfirmedAt.Format(time.RFC3339), response.EmailConfirmedAt)
+	suite.Equal(confirmedAt.Format(time.RFC3339), response.EmailConfirmedAt)
 }
 
 func (suite *UserServiceTestSuite) TestConfirmEmail_EmailAlreadyConfirmed() {
@@ -163,7 +201,39 @@ func (suite *UserServiceTestSuite) TestConfirmEmail_EmailAlreadyConfirmed() {
 	suite.ErrorContains(err, "userService.ConfirmEmail")
 }
 
-func (suite *UserServiceTestSuite) TestConfirmEmail_InvalidCode_CacheMiss() {
+func (suite *UserServiceTestSuite) TestConfirmEmail_MarkEmailConfirmedFails() {
+	dbErr := errors.New("database unavailable")
+	for _, tt := range []struct {
+		name    string
+		repoErr error
+		wantErr error
+	}{
+		{name: "database error", repoErr: dbErr, wantErr: dbErr},
+		{name: "already confirmed concurrently", wantErr: apperror.ErrEmailAlreadyConfirmed},
+	} {
+		suite.Run(tt.name, func() {
+			req := dto.ConfirmEmailRequest{Code: "123456"}
+			user := &models.User{ID: suite.userID}
+
+			suite.userRepo.EXPECT().GetByID(suite.ctx, suite.userID, repository.GetUserFilter{}).
+				Return(user, nil).Once()
+
+			suite.emailConfirmationCodeRepo.EXPECT().Get(suite.ctx, suite.userID).
+				Return(req.Code, nil).Once()
+
+			suite.userRepo.EXPECT().MarkEmailConfirmed(suite.ctx, suite.userID, mock.AnythingOfType("time.Time")).
+				Return(false, tt.repoErr).Once()
+
+			response, err := suite.userService.ConfirmEmail(suite.ctx, suite.userID, req)
+
+			suite.Nil(response)
+			suite.ErrorIs(err, tt.wantErr)
+			suite.ErrorContains(err, "userService.ConfirmEmail")
+		})
+	}
+}
+
+func (suite *UserServiceTestSuite) TestConfirmEmail_InvalidCode_CodeNotFound() {
 	req := dto.ConfirmEmailRequest{
 		Code: "123456",
 	}
@@ -176,8 +246,8 @@ func (suite *UserServiceTestSuite) TestConfirmEmail_InvalidCode_CacheMiss() {
 	suite.userRepo.EXPECT().GetByID(suite.ctx, suite.userID, repository.GetUserFilter{IncludeDeleted: false}).
 		Return(user, nil).Once()
 
-	suite.cache.EXPECT().Get(suite.ctx, mock.AnythingOfType("string")).
-		Return("", cache.ErrCacheMiss).Once()
+	suite.emailConfirmationCodeRepo.EXPECT().Get(suite.ctx, suite.userID).
+		Return("", repository.ErrRecordNotFound).Once()
 
 	response, err := suite.userService.ConfirmEmail(suite.ctx, suite.userID, req)
 
@@ -199,7 +269,7 @@ func (suite *UserServiceTestSuite) TestConfirmEmail_InvalidCode() {
 	suite.userRepo.EXPECT().GetByID(suite.ctx, suite.userID, repository.GetUserFilter{IncludeDeleted: false}).
 		Return(user, nil).Once()
 
-	suite.cache.EXPECT().Get(suite.ctx, mock.AnythingOfType("string")).
+	suite.emailConfirmationCodeRepo.EXPECT().Get(suite.ctx, suite.userID).
 		Return("123321", nil).Once()
 
 	response, err := suite.userService.ConfirmEmail(suite.ctx, suite.userID, req)

@@ -14,8 +14,6 @@ import (
 	"github.com/google/uuid"
 )
 
-const revokeTokenCacheKeyPrefix = "blacklist"
-
 func (u *userService) RefreshToken(ctx context.Context, tokenString string) (*dto.UserTokenResponse, error) {
 	const op = "userService.RefreshToken"
 
@@ -112,24 +110,13 @@ func (u *userService) createTokens(user *models.User) (*dto.TokenResponse, error
 func (u *userService) revokeToken(ctx context.Context, tokenID string, tokenType string, expiresAt time.Time) error {
 	const op = "userService.revokeToken"
 
-	ttl := time.Until(expiresAt)
-	if ttl <= 0 {
-		return nil
-	}
-
-	key := revokeTokenCacheKey(tokenType, tokenID)
-	ok, err := u.cache.SetNX(ctx, key, "1", ttl)
+	ok, err := u.tokenRevocationRepo.Revoke(ctx, tokenID, tokenType, expiresAt)
 	if err != nil {
 		return apperror.Wrap(op, err)
 	}
-
 	if !ok {
 		return apperror.Wrap(op, apperror.ErrInvalidToken)
 	}
 
 	return nil
-}
-
-func revokeTokenCacheKey(tokenType string, tokenID string) string {
-	return fmt.Sprintf("%s:%s_%s", revokeTokenCacheKeyPrefix, tokenType, tokenID)
 }

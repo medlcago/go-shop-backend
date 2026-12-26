@@ -10,7 +10,6 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
-	"github.com/stretchr/testify/mock"
 	"gorm.io/gorm"
 )
 
@@ -42,15 +41,13 @@ func (suite *UserServiceTestSuite) TestRefreshToken_Success() {
 
 	claims := &token.UserClaims{ExpiresAt: jwt.NewNumericDate(time.Now().Add(30 * time.Minute))}
 
-	key := revokeTokenCacheKey(token.RefreshTokenType, userClaims.ID)
-
 	suite.tokenManager.EXPECT().ValidateToken(tokenString).
 		Return(userClaims, nil).Once()
 
 	suite.userRepo.EXPECT().GetByID(suite.ctx, suite.userID, repository.GetUserFilter{IncludeDeleted: true}).
 		Return(user, nil).Once()
 
-	suite.cache.EXPECT().SetNX(suite.ctx, key, "1", mock.AnythingOfType("time.Duration")).
+	suite.tokenRevocationRepo.EXPECT().Revoke(suite.ctx, userClaims.ID, userClaims.TokenType, userClaims.ExpiresAt.Time).
 		Return(true, nil).Once()
 
 	suite.tokenManager.EXPECT().GenerateAccessToken(payload).
@@ -140,20 +137,43 @@ func (suite *UserServiceTestSuite) TestRefreshToken_TokenAlreadyRevoked() {
 		ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
 	}
 
-	key := revokeTokenCacheKey(token.RefreshTokenType, claims.ID)
-
 	suite.tokenManager.EXPECT().ValidateToken(tokenString).
 		Return(claims, nil).Once()
 
 	suite.userRepo.EXPECT().GetByID(suite.ctx, suite.userID, repository.GetUserFilter{IncludeDeleted: true}).
 		Return(user, nil).Once()
 
-	suite.cache.EXPECT().SetNX(suite.ctx, key, "1", mock.AnythingOfType("time.Duration")).
+	suite.tokenRevocationRepo.EXPECT().Revoke(suite.ctx, claims.ID, claims.TokenType, claims.ExpiresAt.Time).
 		Return(false, nil).Once()
 
 	response, err := suite.userService.RefreshToken(suite.ctx, tokenString)
 
 	suite.Error(err)
+	suite.Nil(response)
+	suite.ErrorIs(err, apperror.ErrInvalidToken)
+	suite.ErrorContains(err, "userService.RefreshToken")
+}
+
+func (suite *UserServiceTestSuite) TestRefreshToken_ExpiredDuringRefresh() {
+	const tokenString = "refresh-token"
+	claims := &token.UserClaims{
+		UserID:    suite.userID.String(),
+		TokenType: token.RefreshTokenType,
+		ID:        uuid.NewString(),
+		ExpiresAt: jwt.NewNumericDate(time.Now().Add(-time.Second)),
+	}
+
+	suite.tokenManager.EXPECT().ValidateToken(tokenString).
+		Return(claims, nil).Once()
+
+	suite.userRepo.EXPECT().GetByID(suite.ctx, suite.userID, repository.GetUserFilter{IncludeDeleted: true}).
+		Return(&models.User{ID: suite.userID}, nil).Once()
+
+	suite.tokenRevocationRepo.EXPECT().Revoke(suite.ctx, claims.ID, claims.TokenType, claims.ExpiresAt.Time).
+		Return(false, nil).Once()
+
+	response, err := suite.userService.RefreshToken(suite.ctx, tokenString)
+
 	suite.Nil(response)
 	suite.ErrorIs(err, apperror.ErrInvalidToken)
 	suite.ErrorContains(err, "userService.RefreshToken")

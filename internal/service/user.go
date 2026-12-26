@@ -9,7 +9,6 @@ import (
 	"go-shop-backend/internal/repository"
 	"go-shop-backend/internal/tasks"
 	"go-shop-backend/pkg/apperror"
-	"go-shop-backend/pkg/cache"
 	"go-shop-backend/pkg/crypto"
 	"go-shop-backend/pkg/hasher"
 	"go-shop-backend/pkg/mapper"
@@ -21,17 +20,18 @@ import (
 )
 
 type userService struct {
-	userRepo          repository.UserRepository
-	tokenManager      token.Manager
-	hasher            hasher.Hasher
-	totpManager       totp.Manager
-	encryptionManager crypto.EncryptionManager
-	notificationTask  tasks.NotificationTask
-	cache             cache.Cache
-	userEmailConfig   *UserEmailConfig
-	passkeyManager    passkey.Manager
-	passkeyRepo       repository.PasskeyRepository
-	logger            *slog.Logger
+	userRepo                  repository.UserRepository
+	tokenManager              token.Manager
+	hasher                    hasher.Hasher
+	totpManager               totp.Manager
+	encryptionManager         crypto.EncryptionManager
+	notificationTask          tasks.NotificationTask
+	tokenRevocationRepo       repository.TokenRevocationRepository
+	emailConfirmationCodeRepo repository.EmailConfirmationCodeRepository
+	userEmailConfig           *UserEmailConfig
+	passkeyManager            passkey.Manager
+	passkeyRepo               repository.PasskeyRepository
+	logger                    *slog.Logger
 }
 
 func NewUserService(
@@ -41,7 +41,8 @@ func NewUserService(
 	totpManager totp.Manager,
 	encryptionManager crypto.EncryptionManager,
 	notificationTask tasks.NotificationTask,
-	cache cache.Cache,
+	tokenRevocationRepo repository.TokenRevocationRepository,
+	emailConfirmationCodeRepo repository.EmailConfirmationCodeRepository,
 	userEmailConfig *UserEmailConfig,
 	passkeyManager passkey.Manager,
 	passkeyRepo repository.PasskeyRepository,
@@ -52,17 +53,18 @@ func NewUserService(
 	}
 
 	return &userService{
-		userRepo:          userRepo,
-		tokenManager:      tokenManager,
-		hasher:            hasher,
-		totpManager:       totpManager,
-		encryptionManager: encryptionManager,
-		notificationTask:  notificationTask,
-		cache:             cache,
-		userEmailConfig:   userEmailConfig,
-		passkeyManager:    passkeyManager,
-		passkeyRepo:       passkeyRepo,
-		logger:            logger,
+		userRepo:                  userRepo,
+		tokenManager:              tokenManager,
+		hasher:                    hasher,
+		totpManager:               totpManager,
+		encryptionManager:         encryptionManager,
+		notificationTask:          notificationTask,
+		tokenRevocationRepo:       tokenRevocationRepo,
+		emailConfirmationCodeRepo: emailConfirmationCodeRepo,
+		userEmailConfig:           userEmailConfig,
+		passkeyManager:            passkeyManager,
+		passkeyRepo:               passkeyRepo,
+		logger:                    logger,
 	}
 }
 

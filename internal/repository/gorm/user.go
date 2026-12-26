@@ -53,5 +53,9 @@ func (u *userRepository) ExistsByEmail(ctx context.Context, email string) (bool,
 	return repository.Result(exists, err)
 }
 
-	return exists, nil
+func (u *userRepository) MarkEmailConfirmed(ctx context.Context, userID uuid.UUID, confirmedAt time.Time) (bool, error) {
+	result := u.db.GetDB(ctx).Model(&models.User{}).
+		Where("id = ? AND email_confirmed_at IS NULL", userID).
+		Update("email_confirmed_at", confirmedAt)
+	return repository.Result(result.RowsAffected > 0, result.Error)
 }

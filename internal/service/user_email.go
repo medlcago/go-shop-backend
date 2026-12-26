@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/subtle"
 	"errors"
-	"fmt"
 	"log/slog"
 	"time"
 
@@ -12,18 +11,15 @@ import (
 	"go-shop-backend/internal/repository"
 	"go-shop-backend/internal/tasks"
 	"go-shop-backend/pkg/apperror"
-	"go-shop-backend/pkg/cache"
 	"go-shop-backend/pkg/logger"
 	"go-shop-backend/pkg/utils"
 
 	"github.com/google/uuid"
 )
 
-const emailConfirmationCacheKeyPrefix = "email_confirmation"
-
 type UserEmailConfig struct {
-	EmailConfirmationCodeLength int
-	EmailConfirmationCodeTTL    time.Duration
+	ConfirmationCodeLength int
+	ConfirmationCodeTTL    time.Duration
 }
 
 func (u *userService) SendEmailConfirmationCode(ctx context.Context, userID uuid.UUID) (*dto.SendEmailConfirmationResponse, error) {
@@ -38,13 +34,12 @@ func (u *userService) SendEmailConfirmationCode(ctx context.Context, userID uuid
 		return nil, apperror.Wrap(op, apperror.ErrEmailAlreadyConfirmed)
 	}
 
-	code, err := utils.GenerateCode(u.userEmailConfig.EmailConfirmationCodeLength)
+	code, err := utils.GenerateCode(u.userEmailConfig.ConfirmationCodeLength)
 	if err != nil {
 		return nil, apperror.Wrap(op, err)
 	}
 
-	cacheKey := emailConfirmationCacheKey(userID)
-	ok, err := u.cache.SetNX(ctx, cacheKey, code, u.userEmailConfig.EmailConfirmationCodeTTL)
+	ok, err := u.emailConfirmationCodeRepo.CreateIfAbsent(ctx, userID, code, u.userEmailConfig.ConfirmationCodeTTL)
 	if err != nil {
 		return nil, apperror.Wrap(op, err)
 	}
@@ -57,11 +52,14 @@ func (u *userService) SendEmailConfirmationCode(ctx context.Context, userID uuid
 		Code:  code,
 	}
 	if err := u.notificationTask.SendEmailConfirmationCode(ctx, payload); err != nil {
+		if errors.Is(err, tasks.ErrEmailConfirmationNotQueued) {
+			u.deleteEmailConfirmationCode(ctx, op, userID, code)
+		}
 		return nil, apperror.Wrap(op, err)
 	}
 
 	return &dto.SendEmailConfirmationResponse{
-		ExpiresIn: int(u.userEmailConfig.EmailConfirmationCodeTTL.Seconds()),
+		ExpiresIn: int(u.userEmailConfig.ConfirmationCodeTTL.Seconds()),
 	}, nil
 }
 
@@ -82,10 +80,15 @@ func (u *userService) ConfirmEmail(ctx context.Context, userID uuid.UUID, req dt
 	}
 
 	now := time.Now().UTC()
-	user.EmailConfirmedAt = &now
-	if err := u.userRepo.Update(ctx, user); err != nil {
+	confirmed, err := u.userRepo.MarkEmailConfirmed(ctx, userID, now)
+	if err != nil {
 		return nil, apperror.Wrap(op, err)
 	}
+	if !confirmed {
+		return nil, apperror.Wrap(op, apperror.ErrEmailAlreadyConfirmed)
+	}
+
+	u.deleteEmailConfirmationCode(ctx, op, userID, req.Code)
 
 	return &dto.ConfirmEmailResponse{
 		OK:               true,
@@ -96,10 +99,9 @@ func (u *userService) ConfirmEmail(ctx context.Context, userID uuid.UUID, req dt
 func (u *userService) verifyEmailCode(ctx context.Context, userID uuid.UUID, inputCode string) error {
 	const op = "userService.verifyEmailCode"
 
-	cacheKey := emailConfirmationCacheKey(userID)
-	code, err := u.cache.Get(ctx, cacheKey)
+	code, err := u.emailConfirmationCodeRepo.Get(ctx, userID)
 	switch {
-	case errors.Is(err, cache.ErrCacheMiss):
+	case repository.IsRecordNotFound(err):
 		return apperror.Wrap(op, apperror.ErrInvalidCode)
 	case err != nil:
 		return apperror.Wrap(op, err)
@@ -109,19 +111,20 @@ func (u *userService) verifyEmailCode(ctx context.Context, userID uuid.UUID, inp
 		return apperror.Wrap(op, apperror.ErrInvalidCode)
 	}
 
-	if err := u.cache.Delete(ctx, cacheKey); err != nil {
+	return nil
+}
+
+func (u *userService) deleteEmailConfirmationCode(ctx context.Context, op string, userID uuid.UUID, code string) {
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+	defer cancel()
+
+	if err := u.emailConfirmationCodeRepo.DeleteIfMatches(cleanupCtx, userID, code); err != nil {
 		u.logger.WarnContext(
-			ctx,
-			"failed to delete email confirmation code after success",
-			slog.String("cache_key", cacheKey),
+			cleanupCtx,
+			"failed to delete email confirmation code",
+			slog.String("user_id", userID.String()),
 			logger.Op(op),
 			logger.Err(err),
 		)
 	}
-
-	return nil
-}
-
-func emailConfirmationCacheKey(userID uuid.UUID) string {
-	return fmt.Sprintf("%s:%s", emailConfirmationCacheKeyPrefix, userID)
 }

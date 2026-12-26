@@ -13,7 +13,6 @@ import (
 	repoMocks "go-shop-backend/internal/repository/mocks"
 	tasksMocks "go-shop-backend/internal/tasks/mocks"
 	"go-shop-backend/pkg/apperror"
-	cacheMocks "go-shop-backend/pkg/cache/mocks"
 	cryptoMocks "go-shop-backend/pkg/crypto/mocks"
 	hasherMocks "go-shop-backend/pkg/hasher/mocks"
 	passkeyMocks "go-shop-backend/pkg/passkey/mocks"
@@ -31,17 +30,18 @@ import (
 
 type UserServiceTestSuite struct {
 	suite.Suite
-	userRepo          *repoMocks.MockUserRepository
-	tokenManager      *tokenMocks.MockManager
-	hasher            *hasherMocks.MockHasher
-	totpManager       *totpMocks.MockManager
-	encryptionManager *cryptoMocks.MockEncryptionManager
-	notificationTask  *tasksMocks.MockNotificationTask
-	cache             *cacheMocks.MockCache
-	userEmailConfig   *UserEmailConfig
-	passkeyManager    *passkeyMocks.MockManager
-	passkeyRepo       *repoMocks.MockPasskeyRepository
-	userService       *userService
+	userRepo                  *repoMocks.MockUserRepository
+	tokenManager              *tokenMocks.MockManager
+	hasher                    *hasherMocks.MockHasher
+	totpManager               *totpMocks.MockManager
+	encryptionManager         *cryptoMocks.MockEncryptionManager
+	notificationTask          *tasksMocks.MockNotificationTask
+	tokenRevocationRepo       *repoMocks.MockTokenRevocationRepository
+	emailConfirmationCodeRepo *repoMocks.MockEmailConfirmationCodeRepository
+	userEmailConfig           *UserEmailConfig
+	passkeyManager            *passkeyMocks.MockManager
+	passkeyRepo               *repoMocks.MockPasskeyRepository
+	userService               *userService
 
 	ctx       context.Context
 	userID    uuid.UUID
@@ -55,10 +55,11 @@ func (suite *UserServiceTestSuite) SetupTest() {
 	suite.totpManager = totpMocks.NewMockManager(suite.T())
 	suite.encryptionManager = cryptoMocks.NewMockEncryptionManager(suite.T())
 	suite.notificationTask = tasksMocks.NewMockNotificationTask(suite.T())
-	suite.cache = cacheMocks.NewMockCache(suite.T())
+	suite.tokenRevocationRepo = repoMocks.NewMockTokenRevocationRepository(suite.T())
+	suite.emailConfirmationCodeRepo = repoMocks.NewMockEmailConfirmationCodeRepository(suite.T())
 	suite.userEmailConfig = &UserEmailConfig{
-		EmailConfirmationCodeLength: 6,
-		EmailConfirmationCodeTTL:    2 * time.Minute,
+		ConfirmationCodeLength: 6,
+		ConfirmationCodeTTL:    2 * time.Minute,
 	}
 	suite.passkeyManager = passkeyMocks.NewMockManager(suite.T())
 	suite.passkeyRepo = repoMocks.NewMockPasskeyRepository(suite.T())
@@ -69,7 +70,8 @@ func (suite *UserServiceTestSuite) SetupTest() {
 		suite.totpManager,
 		suite.encryptionManager,
 		suite.notificationTask,
-		suite.cache,
+		suite.tokenRevocationRepo,
+		suite.emailConfirmationCodeRepo,
 		suite.userEmailConfig,
 		suite.passkeyManager,
 		suite.passkeyRepo,

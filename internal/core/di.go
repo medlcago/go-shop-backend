@@ -9,6 +9,7 @@ import (
 	"go-shop-backend/internal/operations"
 	"go-shop-backend/internal/repository"
 	gormRepo "go-shop-backend/internal/repository/gorm"
+	redisRepo "go-shop-backend/internal/repository/redis"
 	"go-shop-backend/internal/service"
 	"go-shop-backend/internal/tasks"
 	"go-shop-backend/internal/templates"
@@ -79,20 +80,22 @@ type Container struct {
 	promocodeService    Lazy[operations.PromocodeService]
 
 	// repositories
-	userRepository               Lazy[repository.UserRepository]
-	productRepository            Lazy[repository.ProductRepository]
-	categoryRepository           Lazy[repository.CategoryRepository]
-	uploadRepository             Lazy[repository.UploadRepository]
-	orderRepository              Lazy[repository.OrderRepository]
-	orderItemRepository          Lazy[repository.OrderItemRepository]
-	wishlistRepository           Lazy[repository.WishlistRepository]
-	wishlistItemRepository       Lazy[repository.WishlistItemRepository]
-	addressRepository            Lazy[repository.AddressRepository]
-	userPaymentMethodRepository  Lazy[repository.UserPaymentMethodRepository]
-	passkeyRepository            Lazy[repository.PasskeyRepository]
-	favoriteRepository           Lazy[repository.FavoriteRepository]
-	promocodeRepository          Lazy[repository.PromocodeRepository]
-	userPromocodeUsageRepository Lazy[repository.UserPromocodeUsageRepository]
+	userRepository                  Lazy[repository.UserRepository]
+	productRepository               Lazy[repository.ProductRepository]
+	categoryRepository              Lazy[repository.CategoryRepository]
+	uploadRepository                Lazy[repository.UploadRepository]
+	orderRepository                 Lazy[repository.OrderRepository]
+	orderItemRepository             Lazy[repository.OrderItemRepository]
+	wishlistRepository              Lazy[repository.WishlistRepository]
+	wishlistItemRepository          Lazy[repository.WishlistItemRepository]
+	addressRepository               Lazy[repository.AddressRepository]
+	userPaymentMethodRepository     Lazy[repository.UserPaymentMethodRepository]
+	passkeyRepository               Lazy[repository.PasskeyRepository]
+	favoriteRepository              Lazy[repository.FavoriteRepository]
+	promocodeRepository             Lazy[repository.PromocodeRepository]
+	userPromocodeUsageRepository    Lazy[repository.UserPromocodeUsageRepository]
+	emailConfirmationCodeRepository Lazy[repository.EmailConfirmationCodeRepository]
+	tokenRevocationRepository       Lazy[repository.TokenRevocationRepository]
 
 	// services
 	userService     Lazy[service.UserService]
@@ -426,6 +429,18 @@ func (c *Container) UserPromocodeUsageRepo() repository.UserPromocodeUsageReposi
 	})
 }
 
+func (c *Container) EmailConfirmationCodeRepo() repository.EmailConfirmationCodeRepository {
+	return c.emailConfirmationCodeRepository.Get(func() repository.EmailConfirmationCodeRepository {
+		return redisRepo.NewEmailConfirmationCodeRepository(c.RedisClient().RDB(), c.Config().AppName)
+	})
+}
+
+func (c *Container) TokenRevocationRepo() repository.TokenRevocationRepository {
+	return c.tokenRevocationRepository.Get(func() repository.TokenRevocationRepository {
+		return redisRepo.NewTokenRevocationRepository(c.RedisClient().RDB(), c.Config().AppName)
+	})
+}
+
 func (c *Container) UserService() service.UserService {
 	return c.userService.Get(func() service.UserService {
 		userService := service.NewUserService(
@@ -435,10 +450,11 @@ func (c *Container) UserService() service.UserService {
 			c.TOTPManager(),
 			c.EncryptionManager(),
 			c.TaskFactory().Notifications(),
-			c.Cache(),
+			c.TokenRevocationRepo(),
+			c.EmailConfirmationCodeRepo(),
 			&service.UserEmailConfig{
-				EmailConfirmationCodeLength: c.Config().Email.ConfirmationCodeLength,
-				EmailConfirmationCodeTTL:    c.Config().Email.ConfirmationCodeTTL,
+				ConfirmationCodeLength: c.Config().Email.ConfirmationCodeLength,
+				ConfirmationCodeTTL:    c.Config().Email.ConfirmationCodeTTL,
 			},
 			c.PasskeyManager(),
 			c.PasskeyRepo(),
