@@ -18,14 +18,14 @@ func TestWrap_Example(t *testing.T) {
 	err2 := Wrap("service.GetWishlist", err1)
 	err3 := Wrap("handler.GetWishlist", err2)
 
-	fmt.Println("Message:", err3.Message)
+	appErr, ok := errors.AsType[*AppError](err3)
+	require.True(t, ok)
+	fmt.Println("Message:", appErr.Message)
 	fmt.Println("Error():", err3.Error())
-	fmt.Println("Full error:", err3.Err)
+	fmt.Println("Full error:", appErr.Err)
 	fmt.Println(errors.Is(err3, baseErr))
 
-	if appErr, ok := errors.AsType[*AppError](err3); ok {
-		fmt.Println("Code:", appErr.Code)
-	}
+	fmt.Println("Code:", appErr.Code)
 }
 
 func TestWrap(t *testing.T) {
@@ -93,14 +93,15 @@ func TestWrap(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := Wrap(tt.op, tt.err)
+			err := Wrap(tt.op, tt.err)
 
 			if tt.wantNil {
-				assert.Nil(t, got)
+				assert.NoError(t, err)
 				return
 			}
 
-			require.NotNil(t, got)
+			got, ok := errors.AsType[*AppError](err)
+			require.True(t, ok)
 
 			assert.Equal(t, tt.wantCode, got.Code)
 			assert.Equal(t, tt.wantMessage, got.Message)
@@ -157,9 +158,8 @@ func TestWrap_AppError(t *testing.T) {
 		Details: details,
 	}
 
-	got := Wrap("create user", original)
-
-	require.NotNil(t, got)
+	got, ok := errors.AsType[*AppError](Wrap("create user", original))
+	require.True(t, ok)
 
 	assert.NotSame(t, original, got)
 	assert.Equal(t, original.Code, got.Code)
