@@ -51,7 +51,7 @@ func TestAuthHandler_Login(t *testing.T) {
 				}).Return(&dto.UserTokenResponse{}, apperror.ErrInvalidCredentials).Once()
 			},
 			expectedCode: http.StatusUnauthorized,
-			expectedBody: response.NewError(apperror.ErrInvalidCredentials.Message),
+			expectedBody: response.NewError(http.StatusUnauthorized, apperror.ErrInvalidCredentials.Message),
 			requestBody: dto.UserLoginRequest{
 				Email:    "superuser@test.com",
 				Password: "123123",
@@ -66,7 +66,7 @@ func TestAuthHandler_Login(t *testing.T) {
 				}).Return(&dto.UserTokenResponse{}, errors.New("unexpected error")).Once()
 			},
 			expectedCode: http.StatusInternalServerError,
-			expectedBody: response.NewError(http.StatusText(http.StatusInternalServerError)),
+			expectedBody: response.NewError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError)),
 			requestBody: dto.UserLoginRequest{
 				Email:    "superuser@test.com",
 				Password: "123123",
@@ -81,7 +81,7 @@ func TestAuthHandler_Login(t *testing.T) {
 				}).Return(&dto.UserTokenResponse{}, apperror.ErrInvalidCredentials).Once()
 			},
 			expectedCode: http.StatusUnauthorized,
-			expectedBody: response.NewError(apperror.ErrInvalidCredentials.Message),
+			expectedBody: response.NewError(http.StatusUnauthorized, apperror.ErrInvalidCredentials.Message),
 			requestBody: dto.UserLoginRequest{
 				Email:    "test@test.com",
 				Password: "123123",
@@ -159,7 +159,7 @@ func TestAuthHandler_Register(t *testing.T) {
 				}).Return(&dto.UserTokenResponse{}, apperror.ErrEmailTaken).Once()
 			},
 			expectedCode: http.StatusConflict,
-			expectedBody: response.NewError(apperror.ErrEmailTaken.Message),
+			expectedBody: response.NewError(http.StatusConflict, apperror.ErrEmailTaken.Message),
 			requestBody: dto.UserRegisterRequest{
 				Email:    "test@test.com",
 				Password: "123123",
@@ -174,7 +174,7 @@ func TestAuthHandler_Register(t *testing.T) {
 				}).Return(&dto.UserTokenResponse{}, errors.New("unexpected error")).Once()
 			},
 			expectedCode: http.StatusInternalServerError,
-			expectedBody: response.NewError(http.StatusText(http.StatusInternalServerError)),
+			expectedBody: response.NewError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError)),
 			requestBody: dto.UserRegisterRequest{
 				Email:    "test@test.com",
 				Password: "123123",
@@ -272,7 +272,7 @@ func TestUserHandler_GetMe(t *testing.T) {
 			setupMock:    nil,
 			userID:       nil,
 			expectedCode: http.StatusUnauthorized,
-			expectedBody: response.NewError(apperror.ErrInvalidCredentials.Message),
+			expectedBody: response.NewError(http.StatusUnauthorized, apperror.ErrInvalidCredentials.Message),
 		},
 		{
 			name: "user not found",
@@ -282,7 +282,7 @@ func TestUserHandler_GetMe(t *testing.T) {
 			},
 			userID:       new(uuid.MustParse("c2f72e02-98b6-4cef-9a80-616f820fed31")),
 			expectedCode: http.StatusNotFound,
-			expectedBody: response.NewError(apperror.ErrUserNotFound.Message),
+			expectedBody: response.NewError(http.StatusNotFound, apperror.ErrUserNotFound.Message),
 		},
 		{
 			name: "internal server error",
@@ -292,7 +292,7 @@ func TestUserHandler_GetMe(t *testing.T) {
 			},
 			userID:       new(uuid.MustParse("c2f72e02-98b6-4cef-9a80-616f820fed31")),
 			expectedCode: http.StatusInternalServerError,
-			expectedBody: response.NewError(http.StatusText(http.StatusInternalServerError)),
+			expectedBody: response.NewError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError)),
 		},
 	}
 

@@ -24,32 +24,32 @@ func TestErrorHandler(t *testing.T) {
 		name           string
 		err            error
 		expectedStatus int
-		expectedBody   *response.Response[struct{}]
+		expectedBody   *response.Response[*struct{}]
 		isBindingError bool
 	}{
 		{
 			name:           "Fiber Error - Not Found",
 			err:            fiber.ErrNotFound,
 			expectedStatus: http.StatusNotFound,
-			expectedBody:   response.NewError(http.StatusText(http.StatusNotFound)),
+			expectedBody:   response.NewError(http.StatusNotFound, http.StatusText(http.StatusNotFound)),
 		},
 		{
 			name:           "Fiber Error - Bad Request",
 			err:            fiber.ErrBadRequest,
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   response.NewError(http.StatusText(http.StatusBadRequest)),
+			expectedBody:   response.NewError(http.StatusBadRequest, http.StatusText(http.StatusBadRequest)),
 		},
 		{
 			name:           "Fiber Error with custom message",
 			err:            fiber.NewError(http.StatusForbidden, "access denied"),
 			expectedStatus: http.StatusForbidden,
-			expectedBody:   response.NewError("access denied"),
+			expectedBody:   response.NewError(http.StatusForbidden, "access denied"),
 		},
 		{
 			name:           "AppError",
 			err:            apperror.New(http.StatusConflict, "resource already exists"),
 			expectedStatus: http.StatusConflict,
-			expectedBody:   response.NewError("resource already exists"),
+			expectedBody:   response.NewError(http.StatusConflict, "resource already exists"),
 		},
 		{
 			name: "Validator ValidationErrors",
@@ -64,6 +64,7 @@ func TestErrorHandler(t *testing.T) {
 			}(),
 			expectedStatus: http.StatusBadRequest,
 			expectedBody: response.NewError(
+				http.StatusBadRequest,
 				"Validation failed",
 				map[string]any{
 					"name": "This field is required",
@@ -74,25 +75,25 @@ func TestErrorHandler(t *testing.T) {
 			name:           "JSON UnmarshalTypeError",
 			err:            &json.UnmarshalTypeError{Field: "age", Type: reflect.TypeFor[struct{}](), Offset: 10},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   response.NewError(http.StatusText(http.StatusBadRequest)),
+			expectedBody:   response.NewError(http.StatusBadRequest, http.StatusText(http.StatusBadRequest)),
 		},
 		{
 			name:           "JSON SyntaxError",
 			err:            &json.SyntaxError{Offset: 5},
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   response.NewError(http.StatusText(http.StatusBadRequest)),
+			expectedBody:   response.NewError(http.StatusBadRequest, http.StatusText(http.StatusBadRequest)),
 		},
 		{
 			name:           "Generic error",
 			err:            errors.New("something went wrong"),
 			expectedStatus: http.StatusInternalServerError,
-			expectedBody:   response.NewError(http.StatusText(http.StatusInternalServerError)),
+			expectedBody:   response.NewError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError)),
 		},
 		{
 			name:           "Binding Error",
 			isBindingError: true,
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   response.NewError(http.StatusText(http.StatusBadRequest)),
+			expectedBody:   response.NewError(http.StatusBadRequest, http.StatusText(http.StatusBadRequest)),
 		},
 		{
 			name: "invalid uuid",
@@ -101,7 +102,7 @@ func TestErrorHandler(t *testing.T) {
 				return err
 			}(),
 			expectedStatus: http.StatusBadRequest,
-			expectedBody:   response.NewError(http.StatusText(http.StatusBadRequest)),
+			expectedBody:   response.NewError(http.StatusBadRequest, http.StatusText(http.StatusBadRequest)),
 		},
 	}
 

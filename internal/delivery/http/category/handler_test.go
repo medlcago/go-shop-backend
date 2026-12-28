@@ -51,7 +51,7 @@ func TestCategoryHandler_ListCategories(t *testing.T) {
 			setupMock:    nil,
 			query:        "limit=test",
 			expectedCode: http.StatusBadRequest,
-			expectedBody: response.NewError(http.StatusText(http.StatusBadRequest)),
+			expectedBody: response.NewError(http.StatusBadRequest, http.StatusText(http.StatusBadRequest)),
 		},
 		{
 			name: "internal server error",
@@ -60,7 +60,7 @@ func TestCategoryHandler_ListCategories(t *testing.T) {
 					Return([]*dto.CategoryResponse{}, 0, fmt.Errorf("unexpected error")).Once()
 			},
 			expectedCode: http.StatusInternalServerError,
-			expectedBody: response.NewError(http.StatusText(http.StatusInternalServerError)),
+			expectedBody: response.NewError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError)),
 		},
 	}
 

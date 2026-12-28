@@ -2,9 +2,14 @@ package response
 
 import "github.com/gofiber/fiber/v3"
 
+type APIError struct {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+}
+
 type Response[T any] struct {
-	Result  T              `json:"result"`
-	Error   string         `json:"error,omitempty"`
+	Result  T              `json:"result,omitempty"`
+	Error   *APIError      `json:"error,omitempty"`
 	Details map[string]any `json:"details,omitempty"`
 }
 

@@ -41,7 +41,7 @@ func TestProductHandler_GetProductByID(t *testing.T) {
 					Return(&dto.ProductResponse{}, apperror.ErrProductNotFound).Once()
 			},
 			expectedCode: http.StatusNotFound,
-			expectedBody: response.NewError(apperror.ErrProductNotFound.Message),
+			expectedBody: response.NewError(http.StatusNotFound, apperror.ErrProductNotFound.Message),
 		},
 		{
 			name: "internal server error",
@@ -50,7 +50,7 @@ func TestProductHandler_GetProductByID(t *testing.T) {
 					Return(&dto.ProductResponse{}, errors.New("unexpected error"))
 			},
 			expectedCode: http.StatusInternalServerError,
-			expectedBody: response.NewError(http.StatusText(http.StatusInternalServerError)),
+			expectedBody: response.NewError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError)),
 		},
 	}
 
@@ -149,14 +149,14 @@ func TestProductHandler_ListProducts(t *testing.T) {
 			setupMock:    nil,
 			query:        "category_id=not-a-uuid",
 			expectedCode: http.StatusBadRequest,
-			expectedBody: response.NewError(http.StatusText(http.StatusBadRequest)),
+			expectedBody: response.NewError(http.StatusBadRequest, http.StatusText(http.StatusBadRequest)),
 		},
 		{
 			name:         "invalid query",
 			setupMock:    nil,
 			query:        "limit=test",
 			expectedCode: http.StatusBadRequest,
-			expectedBody: response.NewError(http.StatusText(http.StatusBadRequest)),
+			expectedBody: response.NewError(http.StatusBadRequest, http.StatusText(http.StatusBadRequest)),
 		},
 		{
 			name:         "negative limit and offset",
@@ -175,7 +175,7 @@ func TestProductHandler_ListProducts(t *testing.T) {
 					Return([]*dto.ProductResponse{}, 0, errors.New("unexpected error")).Once()
 			},
 			expectedCode: http.StatusInternalServerError,
-			expectedBody: response.NewError(http.StatusText(http.StatusInternalServerError)),
+			expectedBody: response.NewError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError)),
 		},
 	}
 
@@ -257,7 +257,7 @@ func TestProductHandler_CreateProduct(t *testing.T) {
 				Stock: 10,
 			},
 			expectedCode: http.StatusInternalServerError,
-			expectedBody: response.NewError(http.StatusText(http.StatusInternalServerError)),
+			expectedBody: response.NewError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError)),
 		},
 	}
 
@@ -319,7 +319,7 @@ func TestProductHandler_UpdateProduct(t *testing.T) {
 			},
 			requestBody:  dto.ProductUpdateRequest{},
 			expectedCode: http.StatusNotFound,
-			expectedBody: response.NewError(apperror.ErrProductNotFound.Message),
+			expectedBody: response.NewError(http.StatusNotFound, apperror.ErrProductNotFound.Message),
 		},
 		{
 			name:         "validation error",
@@ -335,7 +335,7 @@ func TestProductHandler_UpdateProduct(t *testing.T) {
 			},
 			requestBody:  dto.ProductUpdateRequest{},
 			expectedCode: http.StatusInternalServerError,
-			expectedBody: response.NewError(http.StatusText(http.StatusInternalServerError)),
+			expectedBody: response.NewError(http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError)),
 		},
 	}
 
