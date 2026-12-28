@@ -47,12 +47,12 @@ func (_m *MockHandler) EXPECT() *MockHandler_Expecter {
 	return &MockHandler_Expecter{mock: &_m.Mock}
 }
 
-// CanAttach provides a mock function for the type MockHandler
-func (_mock *MockHandler) CanAttach(ctx context.Context, entityType string, entityID uuid.UUID) error {
+// CheckAccess provides a mock function for the type MockHandler
+func (_mock *MockHandler) CheckAccess(ctx context.Context, entityType string, entityID uuid.UUID) error {
 	ret := _mock.Called(ctx, entityType, entityID)
 
 	if len(ret) == 0 {
-		panic("no return value specified for CanAttach")
+		panic("no return value specified for CheckAccess")
 	}
 
 	var r0 error
@@ -64,20 +64,20 @@ func (_mock *MockHandler) CanAttach(ctx context.Context, entityType string, enti
 	return r0
 }
 
-// MockHandler_CanAttach_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CanAttach'
-type MockHandler_CanAttach_Call struct {
+// MockHandler_CheckAccess_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CheckAccess'
+type MockHandler_CheckAccess_Call struct {
 	*mock.Call
 }
 
-// CanAttach is a helper method to define mock.On call
+// CheckAccess is a helper method to define mock.On call
 //   - ctx context.Context
 //   - entityType string
 //   - entityID uuid.UUID
-func (_e *MockHandler_Expecter) CanAttach(ctx any, entityType any, entityID any) *MockHandler_CanAttach_Call {
-	return &MockHandler_CanAttach_Call{Call: _e.mock.On("CanAttach", ctx, entityType, entityID)}
+func (_e *MockHandler_Expecter) CheckAccess(ctx any, entityType any, entityID any) *MockHandler_CheckAccess_Call {
+	return &MockHandler_CheckAccess_Call{Call: _e.mock.On("CheckAccess", ctx, entityType, entityID)}
 }
 
-func (_c *MockHandler_CanAttach_Call) Run(run func(ctx context.Context, entityType string, entityID uuid.UUID)) *MockHandler_CanAttach_Call {
+func (_c *MockHandler_CheckAccess_Call) Run(run func(ctx context.Context, entityType string, entityID uuid.UUID)) *MockHandler_CheckAccess_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -100,75 +100,12 @@ func (_c *MockHandler_CanAttach_Call) Run(run func(ctx context.Context, entityTy
 	return _c
 }
 
-func (_c *MockHandler_CanAttach_Call) Return(err error) *MockHandler_CanAttach_Call {
+func (_c *MockHandler_CheckAccess_Call) Return(err error) *MockHandler_CheckAccess_Call {
 	_c.Call.Return(err)
 	return _c
 }
 
-func (_c *MockHandler_CanAttach_Call) RunAndReturn(run func(ctx context.Context, entityType string, entityID uuid.UUID) error) *MockHandler_CanAttach_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// CanSignURL provides a mock function for the type MockHandler
-func (_mock *MockHandler) CanSignURL(ctx context.Context, entityType string, entityID uuid.UUID) error {
-	ret := _mock.Called(ctx, entityType, entityID)
-
-	if len(ret) == 0 {
-		panic("no return value specified for CanSignURL")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, uuid.UUID) error); ok {
-		r0 = returnFunc(ctx, entityType, entityID)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockHandler_CanSignURL_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CanSignURL'
-type MockHandler_CanSignURL_Call struct {
-	*mock.Call
-}
-
-// CanSignURL is a helper method to define mock.On call
-//   - ctx context.Context
-//   - entityType string
-//   - entityID uuid.UUID
-func (_e *MockHandler_Expecter) CanSignURL(ctx any, entityType any, entityID any) *MockHandler_CanSignURL_Call {
-	return &MockHandler_CanSignURL_Call{Call: _e.mock.On("CanSignURL", ctx, entityType, entityID)}
-}
-
-func (_c *MockHandler_CanSignURL_Call) Run(run func(ctx context.Context, entityType string, entityID uuid.UUID)) *MockHandler_CanSignURL_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		var arg2 uuid.UUID
-		if args[2] != nil {
-			arg2 = args[2].(uuid.UUID)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *MockHandler_CanSignURL_Call) Return(err error) *MockHandler_CanSignURL_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockHandler_CanSignURL_Call) RunAndReturn(run func(ctx context.Context, entityType string, entityID uuid.UUID) error) *MockHandler_CanSignURL_Call {
+func (_c *MockHandler_CheckAccess_Call) RunAndReturn(run func(ctx context.Context, entityType string, entityID uuid.UUID) error) *MockHandler_CheckAccess_Call {
 	_c.Call.Return(run)
 	return _c
 }

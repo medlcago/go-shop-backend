@@ -23,6 +23,11 @@ type Registration struct {
 	Handler Handler
 }
 
+func (r Registration) clone() *Registration {
+	r.Policy.AllowedMimes = slices.Clone(r.Policy.AllowedMimes)
+	return &r
+}
+
 type Registry interface {
 	Get(purpose Purpose) (*Registration, error)
 	Register(purpose Purpose, reg *Registration)
@@ -47,7 +52,7 @@ func (r *registry) Get(purpose Purpose) (*Registration, error) {
 		return nil, fmt.Errorf("%w: %s", ErrPurposeNotFound, purpose)
 	}
 
-	return reg, nil
+	return reg.clone(), nil
 }
 
 func (r *registry) Register(purpose Purpose, reg *Registration) {
@@ -70,7 +75,7 @@ func (r *registry) Register(purpose Purpose, reg *Registration) {
 		panic(fmt.Errorf("%w: %s", ErrPurposeAlreadyRegistered, purpose))
 	}
 
-	r.regs[purpose] = reg
+	r.regs[purpose] = reg.clone()
 }
 
 func (r *registry) Purposes() []Purpose {

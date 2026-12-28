@@ -35,18 +35,8 @@ func NewProductImageHandler(
 	}
 }
 
-func (h *ProductImageHandler) CanSignURL(ctx context.Context, entityType string, entityID uuid.UUID) error {
-	const op = "ProductImageHandler.CanSignURL"
-
-	if err := h.validate(ctx, entityType, entityID); err != nil {
-		return apperror.Wrap(op, err)
-	}
-
-	return nil
-}
-
-func (h *ProductImageHandler) CanAttach(ctx context.Context, entityType string, entityID uuid.UUID) error {
-	const op = "ProductImageHandler.CanAttach"
+func (h *ProductImageHandler) CheckAccess(ctx context.Context, entityType string, entityID uuid.UUID) error {
+	const op = "ProductImageHandler.CheckAccess"
 
 	if err := h.validate(ctx, entityType, entityID); err != nil {
 		return apperror.Wrap(op, err)

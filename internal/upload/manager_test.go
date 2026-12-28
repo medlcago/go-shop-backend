@@ -103,7 +103,7 @@ func (suite *ManagerTestSuite) TestSignURL_Success() {
 			Handler: suite.handler,
 		}, nil).Once()
 
-	suite.handler.EXPECT().CanSignURL(suite.ctx, req.Entity.Type, req.Entity.ID).
+	suite.handler.EXPECT().CheckAccess(suite.ctx, req.Entity.Type, req.Entity.ID).
 		Return(nil).Once()
 
 	suite.storage.EXPECT().TemporaryUploadURL(suite.ctx, mock.MatchedBy(func(opts storage.TemporaryUploadURLOptions) bool {
@@ -133,6 +133,10 @@ func (suite *ManagerTestSuite) TestSignURL_InvalidChecksum() {
 		{
 			name:           "empty checksum",
 			checksumSHA256: "",
+		},
+		{
+			name:           "valid base64 with wrong digest length",
+			checksumSHA256: "YQ==",
 		},
 		{
 			name:           "invalid checksum",
@@ -185,7 +189,7 @@ func (suite *ManagerTestSuite) TestSignURL_Forbidden() {
 			Handler: suite.handler,
 		}, nil).Once()
 
-	suite.handler.EXPECT().CanSignURL(suite.ctx, req.Entity.Type, req.Entity.ID).
+	suite.handler.EXPECT().CheckAccess(suite.ctx, req.Entity.Type, req.Entity.ID).
 		Return(apperror.ErrForbidden).Once()
 
 	response, err := suite.uploadManager.SignURL(suite.ctx, req)
@@ -262,7 +266,7 @@ func (suite *ManagerTestSuite) TestSignURL_StorageError() {
 			Handler: suite.handler,
 		}, nil).Once()
 
-	suite.handler.EXPECT().CanSignURL(suite.ctx, req.Entity.Type, req.Entity.ID).
+	suite.handler.EXPECT().CheckAccess(suite.ctx, req.Entity.Type, req.Entity.ID).
 		Return(nil).Once()
 
 	expectedErr := errors.New("storage error")
@@ -314,11 +318,14 @@ func (suite *ManagerTestSuite) TestAttach_Success() {
 			Handler: suite.handler,
 		}, nil).Once()
 
-	suite.storage.EXPECT().GetObjectInfo(suite.ctx, req.ObjectKey).
-		Return(objectInfo, nil).Once()
+	suite.handler.EXPECT().CheckAccess(suite.ctx, req.Entity.Type, req.Entity.ID).
+		Return(nil).Once()
 
 	suite.uploadRepo.EXPECT().ExistsByObjectKey(suite.ctx, req.ObjectKey).
 		Return(false, nil).Once()
+
+	suite.storage.EXPECT().GetObjectInfo(suite.ctx, req.ObjectKey).
+		Return(objectInfo, nil).Once()
 
 	suite.storage.EXPECT().Get(suite.ctx, req.ObjectKey).
 		Return(obj, nil).Once()
@@ -326,9 +333,6 @@ func (suite *ManagerTestSuite) TestAttach_Success() {
 	detectedCT := "image/png"
 	suite.ctDetector.EXPECT().Detect(obj).
 		Return(detectedCT, nil).Once()
-
-	suite.handler.EXPECT().CanAttach(suite.ctx, req.Entity.Type, req.Entity.ID).
-		Return(nil).Once()
 
 	suite.uploadRepo.EXPECT().Create(suite.ctx, mock.MatchedBy(func(u *models.Upload) bool {
 		return u.ObjectKey == req.ObjectKey &&
@@ -357,48 +361,13 @@ func (suite *ManagerTestSuite) TestAttach_Forbidden() {
 		Purpose:   suite.purpose,
 	}
 
-	filePolicy, err := upload.NewPolicy(
-		1<<10,
-		5<<20,
-		suite.uploadConfig.MaxFileSize,
-		[]string{"image/png"},
-	)
-	suite.Require().NoError(err)
-
-	metadata := map[string]string{
-		"Upload-Id":   suite.uploadID.String(),
-		"Entity-Id":   suite.entityID.String(),
-		"Entity-Type": string(models.EntityTypeProduct),
-		"Purpose":     req.Purpose,
-	}
-
-	objectInfo := &storage.ObjectInfo{
-		Size:     1024,
-		Metadata: metadata,
-	}
-
-	obj := testutils.NewReadSeekCloser()
-
 	suite.registry.EXPECT().Get(upload.Purpose(req.Purpose)).
 		Return(&upload.Registration{
-			Policy:  filePolicy,
+			Policy:  upload.Policy{},
 			Handler: suite.handler,
 		}, nil).Once()
 
-	suite.storage.EXPECT().GetObjectInfo(suite.ctx, req.ObjectKey).
-		Return(objectInfo, nil).Once()
-
-	suite.uploadRepo.EXPECT().ExistsByObjectKey(suite.ctx, req.ObjectKey).
-		Return(false, nil).Once()
-
-	suite.storage.EXPECT().Get(suite.ctx, req.ObjectKey).
-		Return(obj, nil).Once()
-
-	detectedCT := "image/png"
-	suite.ctDetector.EXPECT().Detect(obj).
-		Return(detectedCT, nil).Once()
-
-	suite.handler.EXPECT().CanAttach(suite.ctx, req.Entity.Type, req.Entity.ID).
+	suite.handler.EXPECT().CheckAccess(suite.ctx, req.Entity.Type, req.Entity.ID).
 		Return(apperror.ErrForbidden).Once()
 
 	response, err := suite.uploadManager.Attach(suite.ctx, req)
@@ -433,7 +402,15 @@ func (suite *ManagerTestSuite) TestAttach_FileNotFound() {
 	}
 
 	suite.registry.EXPECT().Get(upload.Purpose(req.Purpose)).
-		Return(&upload.Registration{}, nil).Once()
+		Return(&upload.Registration{
+			Handler: suite.handler,
+		}, nil).Once()
+
+	suite.handler.EXPECT().CheckAccess(suite.ctx, req.Entity.Type, req.Entity.ID).
+		Return(nil).Once()
+
+	suite.uploadRepo.EXPECT().ExistsByObjectKey(suite.ctx, req.ObjectKey).
+		Return(false, nil).Once()
 
 	suite.storage.EXPECT().GetObjectInfo(suite.ctx, req.ObjectKey).
 		Return(nil, storage.ErrNotFound).Once()
@@ -453,22 +430,13 @@ func (suite *ManagerTestSuite) TestAttach_FileAlreadyUploaded() {
 		Purpose:   suite.purpose,
 	}
 
-	metadata := map[string]string{
-		"Upload-Id":   suite.uploadID.String(),
-		"Entity-Id":   suite.entityID.String(),
-		"Entity-Type": string(models.EntityTypeProduct),
-		"Purpose":     req.Purpose,
-	}
-
-	objInfo := &storage.ObjectInfo{
-		Metadata: metadata,
-	}
-
 	suite.registry.EXPECT().Get(upload.Purpose(req.Purpose)).
-		Return(&upload.Registration{}, nil).Once()
+		Return(&upload.Registration{
+			Handler: suite.handler,
+		}, nil).Once()
 
-	suite.storage.EXPECT().GetObjectInfo(suite.ctx, req.ObjectKey).
-		Return(objInfo, nil).Once()
+	suite.handler.EXPECT().CheckAccess(suite.ctx, req.Entity.Type, req.Entity.ID).
+		Return(nil).Once()
 
 	suite.uploadRepo.EXPECT().ExistsByObjectKey(suite.ctx, req.ObjectKey).
 		Return(true, nil).Once()
@@ -538,20 +506,20 @@ func (suite *ManagerTestSuite) TestAttach_ValidationPolicyError() {
 					Handler: suite.handler,
 				}, nil).Once()
 
-			suite.storage.EXPECT().GetObjectInfo(suite.ctx, req.ObjectKey).
-				Return(objInfo, nil).Once()
+			suite.handler.EXPECT().CheckAccess(suite.ctx, req.Entity.Type, req.Entity.ID).
+				Return(nil).Once()
 
 			suite.uploadRepo.EXPECT().ExistsByObjectKey(suite.ctx, req.ObjectKey).
 				Return(false, nil).Once()
+
+			suite.storage.EXPECT().GetObjectInfo(suite.ctx, req.ObjectKey).
+				Return(objInfo, nil).Once()
 
 			suite.storage.EXPECT().Get(suite.ctx, req.ObjectKey).
 				Return(obj, nil).Once()
 
 			suite.ctDetector.EXPECT().Detect(obj).
 				Return(tt.contentType, nil).Once()
-
-			suite.storage.EXPECT().Delete(suite.ctx, req.ObjectKey).
-				Return(nil).Once()
 
 			response, err := suite.uploadManager.Attach(suite.ctx, req)
 
